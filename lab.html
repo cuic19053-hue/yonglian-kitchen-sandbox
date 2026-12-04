@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#143c38" />
+    <title>永联实业 · 赛题试验台</title>
+    <style>:root {
+  color-scheme: light;
+  --ink: #163a34;
+  --quiet: #52675f;
+  --mint: #b9e1bf;
+  --paper: #f1f4ed;
+  --line: #cdd8ce;
+  --accent: #f0ad65;
+  font:
+    16px/1.55 "PingFang SC",
+    "Microsoft Yahei",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #cc6c26;
+  outline-offset: 4px;
+}
+a {
+  color: inherit;
+}
+.mast {
+  background: #113b34;
+  color: #edf3e8;
+}
+.mast-in,
+main {
+  width: min(1320px, 94%);
+  margin: auto;
+}
+.mast-in {
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+.identity b {
+  font-size: 24px;
+  line-height: 34px;
+  text-align: center;
+  width: 34px;
+  background: #c5dcc0;
+  color: #173b32;
+}
+.identity span {
+  font-weight: 400;
+  opacity: 0.5;
+}
+.mast a,
+footer a {
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+.intro,
+.records-head,
+.result-head,
+.plot-caption,
+.axis,
+.actions,
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.intro {
+  padding: 34px 0 24px;
+}
+.eyebrow,
+.role {
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  margin: 0 0 5px;
+}
+.intro h1 {
+  font-size: clamp(28px, 3.4vw, 52px);
+  letter-spacing: -0.055em;
+  line-height: 1.17;
+  margin: 0;
+}
+.demo-flag {
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.demo-flag i {
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+  background: #ca853b;
+}
+#topics {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+  gap: 6px;
+}
+#topics button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  background: #e7ede4;
+  color: var(--quiet);
+  font-size: 17px;
+  padding: 11px;
+  font-weight: 650;
+}
+#topics button span {
+  font-family: system-ui;
+  font-size: 26px;
+  line-height: 1;
+}
+#topics [aria-pressed="true"] {
+  background: #1f4b40;
+  color: white;
+  border-color: #1f4b40;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(295px, 0.85fr) minmax(410px, 1.65fr);
+  gap: 18px;
+}
+.case,
+.result,
+.records {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.case,
+.result {
+  padding: clamp(20px, 2vw, 32px);
+}
+.case {
+  background: #fbfcf7;
+}
+.role {
+  color: #47765f;
+}
+.case h2 {
+  font-size: clamp(24px, 2.2vw, 35px);
+  line-height: 1.22;
+  margin: 10px 0;
+}
+.case > p {
+  color: var(--quiet);
+  margin: 0 0 20px;
+}
+.control {
+  margin: 16px 0;
+}
+.control label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 600;
+}
+.control output {
+  font:
+    700 19px/1.5 ui-monospace,
+    monospace;
+}
+.control input {
+  width: 100%;
+  margin: 9px 0;
+  accent-color: #1d6552;
+}
+.axis {
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+}
+.control .axis {
+  color: #5a6862;
+}
+.actions {
+  margin-top: 22px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.actions button,
+.switch button {
+  border: 0;
+  border-radius: 4px;
+  font-weight: 650;
+}
+.actions button {
+  padding: 9px 12px;
+  background: var(--ink);
+  color: white;
+}
+.actions #reset {
+  background: transparent;
+  color: var(--quiet);
+  border: 1px solid var(--line);
+}
+.result {
+  background:
+    radial-gradient(ellipse at 95% 0%, #31554a 0, transparent 65%), #132f2b;
+  color: #edf2e7;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.result .eyebrow {
+  color: #b0cdb6;
+}
+.result h3,
+.records h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.switch {
+  display: flex;
+  border: 1px solid #7a9384;
+  border-radius: 5px;
+  padding: 3px;
+}
+.switch button {
+  white-space: nowrap;
+  background: transparent;
+  color: #d4e2d6;
+  font-size: 14px;
+  padding: 6px 10px;
+}
+.switch button[aria-pressed="true"] {
+  background: #d3e6c9;
+  color: #183c32;
+}
+.plot-caption {
+  font-size: 13px;
+  color: #bad0c1;
+  margin: 23px 0 14px;
+}
+.gantt,
+.power-plot,
+.route {
+  background-color: #102a25;
+  background-image: linear-gradient(90deg, #bde4ca14 1px, transparent 1px);
+  background-size: 10% 100%;
+}
+.gantt {
+  display: flex;
+  min-height: 82px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.segment {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #a0c5ad;
+  color: #13392e;
+  box-shadow: inset -1px 0 #355849;
+  min-width: 0;
+}
+.segment b {
+  font:
+    700 clamp(12px, 1.2vw, 19px) ui-monospace,
+    monospace;
+}
+.segment small {
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.segment.hot {
+  background: var(--accent);
+  color: #412a16;
+}
+.setup {
+  background: repeating-linear-gradient(
+    115deg,
+    transparent 0 4px,
+    #527161 4px 6px
+  );
+}
+.result .axis {
+  margin-top: 5px;
+  color: #cad9c8;
+}
+.due-line {
+  font-size: 14px;
+  color: #e1ebda;
+  margin-top: 12px;
+}
+.due-line span {
+  color: #748e7b;
+  margin: 0 0.5em;
+}
+.power-plot {
+  position: relative;
+  display: flex;
+  gap: 3%;
+  height: 115px;
+  padding: 0 3%;
+  margin-bottom: 27px;
+}
+.column {
+  height: 100%;
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.stack {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.stack b {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.stack i {
+  background: var(--accent);
+}
+.stack span {
+  background: #9fc5b1;
+}
+.column small {
+  position: absolute;
+  top: 100%;
+  color: #c2d7c7;
+  white-space: nowrap;
+}
+.limit {
+  border-top: 1px dashed #ffca87;
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+.route {
+  display: flex;
+  gap: 7px;
+  padding: 21px 8px;
+  border-radius: 4px;
+  justify-content: space-around;
+  align-items: center;
+}
+.route div {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  position: relative;
+}
+.route i {
+  height: 13px;
+  width: 13px;
+  border-radius: 100%;
+  background: var(--accent);
+  margin-bottom: 8px;
+  border: 3px solid #6c7652;
+}
+.route small {
+  font-size: 13px;
+  color: #ccdbc9;
+}
+.route strong {
+  font-size: 15px;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+#metrics > div {
+  border-top: 1px solid #657e70;
+  padding: 10px 0;
+}
+#metrics small {
+  color: #c7d7ca;
+  font-size: 14px;
+}
+#metrics strong {
+  display: block;
+  font:
+    650 clamp(23px, 2.3vw, 38px)/1.2 ui-monospace,
+    monospace;
+  color: #fff4d8;
+}
+#metrics em {
+  font: 13px system-ui;
+  color: #d4e1d2;
+}
+#explain {
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 7px 0 0;
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}
+.records {
+  margin-top: 19px;
+  background: #fafcf7;
+  overflow: hidden;
+}
+.records-head {
+  padding: 15px 22px;
+}
+.records-head span {
+  font-size: 13px;
+  color: var(--quiet);
+}
+#sheet {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+  text-align: left;
+}
+td,
+th {
+  padding: 9px 20px;
+  border-top: 1px solid #dee7dc;
+  white-space: nowrap;
+}
+thead {
+  background: #eaf0e6;
+  color: #455e50;
+}
+th {
+  font-weight: 650;
+}
+#rules,
+footer {
+  font-size: 14px;
+  color: var(--quiet);
+}
+#rules {
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 12px 21px;
+}
+footer {
+  padding: 17px 2px 35px;
+  align-items: baseline;
+}
+footer p {
+  margin: 0;
+}
+footer a {
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  .work {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    padding: 22px 0;
+  }
+  .result-head {
+    flex-wrap: wrap;
+  }
+  .result {
+    min-height: 330px;
+  }
+  #metrics {
+    margin-top: 8px;
+  }
+  .mast-in,
+  main {
+    width: 94%;
+  }
+}
+@media (max-width: 540px) {
+  .identity {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .mast a {
+    font-size: 13px;
+  }
+  .demo-flag {
+    font-size: 11px;
+  }
+  .intro {
+    gap: 5px;
+  }
+  .intro h1 {
+    font-size: 28px;
+  }
+  #topics {
+    gap: 3px;
+  }
+  #topics button {
+    font-size: 15px;
+    padding: 11px 4px;
+    gap: 5px;
+  }
+  #topics button span {
+    font-size: 19px;
+  }
+  .result,
+  .case {
+    padding: 16px;
+  }
+  .route small {
+    font-size: 11px;
+  }
+  .route strong {
+    font-size: 12px;
+  }
+  td,
+  th {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  footer {
+    display: block;
+  }
+  footer a {
+    display: inline-block;
+    margin-top: 8px;
+  }
+  .segment small {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .segment,
+  .stack {
+    animation: appear 0.28s ease-out;
+  }
+  .result-head button,
+  .actions button {
+    transition: background 0.16s;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+</style>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-in">
+        <div class="identity">
+          <b aria-hidden="true">▥</b> 永联实业 <span>/</span> 赛题试验台
+        </div>
+        <a id="kitchen" href="./">央厨 3D 沙盘 ↗</a>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">张家港 · AI 入企黑客松</p>
+          <h1>赛前选题试验台</h1>
+        </div>
+        <div class="demo-flag"><i></i>模拟演示 · 备选题</div>
+      </div>
+      <nav id="topics" aria-label="选择备选赛题"></nav>
+      <div class="work">
+        <section class="case">
+          <span class="role" id="role"></span>
+          <h2 id="title"></h2>
+          <p id="question"></p>
+          <div id="controls"></div>
+          <div class="actions">
+            <button id="challenge"></button><button id="reset">恢复样例</button>
+          </div>
+        </section>
+        <section class="result">
+          <div class="result-head">
+            <div>
+              <p class="eyebrow">推演结果</p>
+              <h3 id="chart-title"></h3>
+            </div>
+            <div class="switch" id="strategies" aria-label="查看推演方案"></div>
+          </div>
+          <div id="chart"></div>
+          <div id="metrics"></div>
+          <p id="explain" aria-live="polite"></p>
+        </section>
+      </div>
+      <section class="records">
+        <div class="records-head">
+          <h3>计算依据</h3>
+          <span>合成业务记录</span>
+        </div>
+        <div id="sheet"></div>
+        <p id="rules"></p>
+      </section>
+      <footer>
+        <p id="origin"></p>
+        <a
+          href="https://bytedance.feishuapp.com/app/app_17jrpfbhye0"
+          target="_blank"
+          rel="noreferrer"
+          >查看飞书大赛案例 ↗</a
+        >
+      </footer>
+    </main>
+    <script>(function(){"use strict";const M={steel:{start:480,initialGrade:"窄幅",changeover:12,tonsPerMinute:1,jobs:[{id:"J31",name:"窄幅卷一单",grade:"窄幅",tons:35,due:535},{id:"J32",name:"宽幅卷一单",grade:"宽幅",tons:45,due:638},{id:"J33",name:"窄幅卷二单",grade:"窄幅",tons:32,due:650}],rush:{id:"U17",name:"临时急单",grade:"宽幅",due:570}},power:{startHour:8,base:[315,372,462,475,395,308,245,220],tariff:[.72,.82,1.2,1.2,.95,.72,.52,.52],chargeKW:80,hours:2,usualStart:2},returns:{start:780,sites:[{id:1,name:"学校 A",boxes:64,ready:795},{id:2,name:"园区食堂",boxes:48,ready:780},{id:3,name:"社区餐站",boxes:36,ready:810}],travel:[[0,17,8,13],[17,0,11,15],[8,11,0,9],[13,15,9,0]],stopMinutes:3,boxesPerMinute:8}};function H(t){return t.length?t.flatMap((s,o)=>H(t.filter((r,c)=>c!==o)).map(r=>[s,...r])):[[]]}function L(t,s){return t.reduce((o,r)=>{const c=s(o),e=s(r),n=e.findIndex((a,p)=>a!==c[p]);return n!==-1&&e[n]<c[n]?r:o})}function q(t,s,o){const r=[...t.jobs,{...t.rush,tons:s,due:o}];function c(n){let a=t.start,p=t.initialGrade,k=0;const d=n.map(u=>{const g=p===u.grade?0:t.changeover,y=a+g;return a=y+Math.ceil(u.tons/t.tonsPerMinute),k+=g,p=u.grade,{...u,change:g,start:y,end:a,late:Math.max(0,a-u.due)}}),m=d.filter(u=>u.late>0).length;return{rows:d,setup:k,lateCount:m,totalLate:d.reduce((u,g)=>u+g.late,0),rushEnd:d.find(u=>u.id===t.rush.id).end}}const e=H(r).map(c);return[c(r),L(e,n=>[n.lateCount,n.totalLate,n.setup,n.rushEnd])]}function A(t,s,o){const r=Math.min(t.base.length,o-t.startHour)-t.hours;function c(n){const a=t.base.map((d,m)=>{const u=m>=n&&m<n+t.hours;return{hour:t.startHour+m,base:d,charge:u?t.chargeKW:0,total:d+(u?t.chargeKW:0),price:t.tariff[m]}}),p=a.reduce((d,m)=>d+m.charge*m.price,0),k=a.reduce((d,m)=>d+Math.max(0,m.total-s),0);return{rows:a,startHour:n+t.startHour,endHour:n+t.startHour+t.hours,cost:p,peak:Math.max(...a.map(d=>d.total)),excess:k}}const e=Array.from({length:r+1},(n,a)=>c(a));return[c(Math.min(r,t.usualStart)),L(e,n=>[n.excess,n.cost,n.peak,n.startHour])]}function P(t,s,o){function r(e){let n=0,a=t.start,p=0,k=0;const d=[];for(const g of e){if(p===s)break;const y=t.travel[n][g.id];k+=y;const C=a+y,W=Math.min(s-p,g.boxes);a=Math.max(C,g.ready)+t.stopMinutes+Math.ceil(W/t.boxesPerMinute),d.push({...g,arrive:C,depart:a,count:W}),p+=W,n=g.id}const m=t.travel[n][0],u=a+m;return{rows:d,end:u,load:p,transit:k+m,onTime:u<=o?p:0}}const c=[r([])];for(const e of H(t.sites))for(let n=1;n<=e.length;n++)c.push(r(e.slice(0,n)));return[r(t.sites),L(c,e=>[-e.onTime,e.transit,e.end])]}const i=t=>document.getElementById(t),l=t=>[Math.floor(t/60),t%60].map(s=>String(s).padStart(2,"0")).join(":"),j=t=>Number(t.toFixed(2)).toLocaleString("zh-CN"),x={steel:{tab:"钢材精整",icon:"▤",role:"制造 · 计划员",title:"急单插进哪一班？",question:"早班已排三张工单，客户又加了一单宽幅卷。调换顺序后，急单和原单能一起守约吗？",controls:[["急单重量",10,100,5,30,t=>t+" 吨"],["急单交期",535,625,5,570,l]],challenge:"试试 80 吨急单",shock:[80,570],modes:["原序追加","重排工单"],chart:"单线精整排程",origin:"生益电子《工艺评检优化平台》以工艺规则识别工单优化空间。这里把这一思路用于钢材精整插单。",rules:"模拟一条精整线，08:00 可开工。按每分钟 1 吨加工，切换幅宽耗时 12 分钟，工单不可拆分。重排会枚举 24 种顺序，依次优先减少逾期单数、逾期总分钟和换型时间。",solve:q},power:{tab:"园区用电",icon:"ϟ",role:"能源 · 值班员",title:"叉车几点开始充电？",question:"电动叉车需要连续充电两小时。挪动充电窗口，能否避开园区负荷高峰，并在出车前充满？",controls:[["负荷上限",400,600,5,500,t=>t+" kW"],["最晚充完",12,16,1,16,t=>l(t*60)]],challenge:"试试中午出车",shock:[500,12],modes:["原定充电","错峰充电"],chart:"逐时负荷曲线",origin:"珠海万达商管《能耗数智员工易控 ECO》结合用电与环境数据定位异常。这里借鉴分时分析，把可调负荷改为园区叉车充电。",rules:"08:00–16:00 每小时一个时段，基础负荷取模拟电表读数。叉车连续两小时按 80 kW 充电。枚举合规的开始时间，优先减少超限电量，再比较充电电费和峰值。电费仅计叉车。",solve:A},returns:{tab:"配送回收",icon:"⇄",role:"团餐 · 配送调度",title:"空箱先去哪家收？",question:"三个供餐点的空箱要赶同一批清洗。车只能跑一趟，先去最近的点，还是先去箱子最多的点？",controls:[["车载容量",40,150,5,110,t=>t+" 箱"],["清洗收货截止",810,870,5,835,l]],challenge:"试试提前收货截止",shock:[110,820],modes:["固定巡回","择点回收"],chart:"收箱与返仓顺序",origin:"恒安集团的 AI 逆向物流案例衔接快递、仓库与退单进度。这里将退单跟踪改编为团餐空箱回收和清洗交接。",rules:"13:00 从清洗中心出发。到点后等空箱备好，交接 3 分钟，每分钟装 8 箱，每站尽量装满。整车返仓才计入本批清洗。择点方案枚举点位与顺序，优先按时箱数，再比较行驶和返仓时间。",solve:P}},f=Object.fromEntries(Object.entries(x).map(([t,s])=>[t,s.controls.map(o=>o[4])])),E=new URLSearchParams(location.search).get("topic");let h=Object.hasOwn(x,E)?E:"steel",v=1;location.protocol==="file:"&&(i("kitchen").href="https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/");function T(t,s){return"<table><thead><tr>"+t.map(o=>'<th scope="col">'+o+"</th>").join("")+"</tr></thead><tbody>"+s.map(o=>"<tr>"+o.map((r,c)=>c===0?'<th scope="row">'+r+"</th>":"<td>"+r+"</td>").join("")+"</tr>").join("")+"</tbody></table>"}function b(t,s,o){return"<div><small>"+t+"</small><strong>"+s+" <em>"+o+"</em></strong></div>"}function O(t,s){const o=t.rows.at(-1).end,r=t.rows.map(e=>(e.change?'<i class="setup" title="换型 '+e.change+' 分钟" style="flex:'+e.change+'"></i>':"")+'<div class="segment '+(e.id===M.steel.rush.id?"hot":"")+'" style="flex:'+(e.end-e.start)+'"><b>'+e.id+"</b><small>"+e.tons+" t</small></div>").join(""),c=f.steel[1];i("chart").innerHTML='<div class="plot-caption"><span>早班 · 精整线</span><span>斜纹为换型</span></div><div class="gantt">'+r+'</div><div class="axis"><span>08:00</span><span>'+l(o)+'</span></div><div class="due-line">急单交期 '+l(c)+" <span> / </span> 急单完工 "+l(t.rushEnd)+"</div>",i("metrics").innerHTML=b("逾期工单",t.lateCount,"单")+b("合计逾期",t.totalLate,"分钟")+b("换型占用",t.setup,"分钟"),i("explain").textContent=(t.rushEnd<=c?"急单按时完工。":"急单晚于交期 "+(t.rushEnd-c)+" 分钟。")+(v?"原序合计逾期 "+s.totalLate+" 分钟，重排后为 "+t.totalLate+" 分钟。":"急单在三张已排订单之后加工。"),i("sheet").innerHTML=T(["工单","幅宽 / 重量","加工时段","承诺交期","按期核对"],t.rows.map(e=>[e.id+" · "+e.name,e.grade+" / "+e.tons+" 吨",l(e.start)+"–"+l(e.end),l(e.due),e.late?"晚 "+e.late+" 分钟":"按时"]))}function N(t,s){const[o]=f.power,r=Math.max(o,...t.rows.map(e=>e.total))*1.16,c=t.rows.map(e=>'<div class="column"><div class="stack" style="height:'+100*e.total/r+'%"><b>'+e.total+'</b><i style="flex:'+e.charge+'"></i><span style="flex:'+e.base+'"></span></div><small>'+e.hour+"时</small></div>").join("");i("chart").innerHTML='<div class="plot-caption"><span>负荷 / kW</span><span>橙色为充电负荷</span></div><div class="power-plot">'+c+'<div class="limit" style="bottom:'+100*o/r+'%" title="负荷上限 '+o+' kW"></div></div><div class="due-line">充电 '+l(t.startHour*60)+"–"+l(t.endHour*60)+" <span> / </span> 虚线为上限 "+o+" kW</div>",i("metrics").innerHTML=b("最高负荷",t.peak,"kW")+b("超限电量",t.excess,"kWh")+b("充电电费",j(t.cost),"元"),i("explain").textContent=(t.excess?"仍有 "+t.excess+" kWh 超限电量。":"各时段均在上限内。")+(v?"与原定窗口相比，超限电量减少 "+(s.excess-t.excess)+" kWh，充电电费"+(t.cost>s.cost?"增加 ":"减少 ")+j(Math.abs(s.cost-t.cost))+" 元。":"原定从 10:00 开始充电。"),i("sheet").innerHTML=T(["时段","基础负荷","充电负荷","电价 / kWh","与上限比较"],t.rows.map(e=>[l(e.hour*60),e.base+" kW",e.charge+" kW",e.price.toFixed(2)+" 元",e.total>o?"超 "+(e.total-o)+" kW":"余 "+(o-e.total)+" kW"]))}function $(t,s){const o=f.returns[1],r=M.returns.sites.reduce((e,n)=>e+n.boxes,0),c=[["中心出发",l(M.returns.start)],...t.rows.map(e=>[e.name,e.count+" 箱 · "+l(e.depart)]),["返仓交接",l(t.end)]];i("chart").innerHTML='<div class="plot-caption"><span>单车单趟 · 清洗中心</span><span>截止 '+l(o)+'</span></div><div class="route">'+(t.rows.length?c.map(([e,n])=>"<div><i></i><strong>"+e+"</strong><small>"+n+"</small></div>").join(""):"<strong>无按时可行班次 · 车辆待命</strong>")+"</div>",i("metrics").innerHTML=b("按时进洗",t.onTime,"箱")+b("本批缺口",r-t.onTime,"箱")+b("在途时间",t.transit,"分钟"),i("explain").textContent=(t.rows.length?(t.end<=o?"按时返仓，":"超过清洗截止，")+"车上共 "+t.load+" 箱。":"可选线路均赶不上本批清洗。")+(v?"与固定巡回相比，本批多收回 "+(t.onTime-s.onTime)+" 箱。":"车辆按学校、食堂、餐站的顺序取箱，装满即返仓。"),i("sheet").innerHTML=T(["交接点","空箱备好","可取","抵达 / 离开","实收"],M.returns.sites.map(e=>{const n=t.rows.find(a=>a.id===e.id);return[e.name,l(e.ready),e.boxes+" 箱",n?l(n.arrive)+" / "+l(n.depart):"未到访",(n?.count||0)+" 箱"]}))}function w(){const t=x[h],s=t.solve(M[h],...f[h]);t.controls.forEach((o,r)=>{i("v"+r).textContent=o[5](f[h][r]),i("p"+r).value=f[h][r]}),i("strategies").querySelectorAll("button").forEach((o,r)=>o.setAttribute("aria-pressed",r===v)),{steel:O,power:N,returns:$}[h](s[v],s[0])}function S(){const t=x[h];i("topics").querySelectorAll("button").forEach(s=>s.setAttribute("aria-pressed",s.dataset.id===h));for(const[s,o]of[["role","role"],["title","title"],["question","question"],["chart-title","chart"],["origin","origin"],["rules","rules"],["challenge","challenge"]])i(s).textContent=t[o];i("controls").innerHTML=t.controls.map(([s,o,r,c,e,n],a)=>'<div class="control"><label for="p'+a+'">'+s+' <output id="v'+a+'" for="p'+a+'"></output></label><input id="p'+a+'" type="range" min="'+o+'" max="'+r+'" step="'+c+'" data-i="'+a+'"><div class="axis"><span>'+n(o)+"</span><span>"+n(r)+"</span></div></div>").join(""),i("strategies").innerHTML=t.modes.map((s,o)=>'<button data-i="'+o+'">'+s+"</button>").join(""),w()}i("topics").innerHTML=Object.entries(x).map(([t,s])=>'<button data-id="'+t+'"><span aria-hidden="true">'+s.icon+"</span>"+s.tab+"</button>").join(""),i("topics").onclick=t=>{const s=t.target.closest("button");if(!s)return;h=s.dataset.id,v=1;const o=new URL(location.href);o.searchParams.set("topic",h),location.protocol!=="file:"&&history.replaceState(null,"",o),S()},i("controls").oninput=t=>{f[h][Number(t.target.dataset.i)]=Number(t.target.value),w()},i("strategies").onclick=t=>{const s=t.target.closest("button");s&&(v=Number(s.dataset.i),w())},i("reset").onclick=()=>{f[h]=x[h].controls.map(t=>t[4]),v=1,w()},i("challenge").onclick=()=>{f[h]=[...x[h].shock],v=1,w()},S()})();
+</script>
+  </body>
+</html>
