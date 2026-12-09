@@ -1,0 +1,239 @@
+{
+  "day": "2026-12-16",
+  "start": "09:00",
+  "end": "12:00",
+  "now": "10:40",
+  "sites": {
+    "school": {
+      "name": "学校 A",
+      "deadline": "11:30",
+      "code": "SCH-A",
+      "process": {
+        "handover": 2,
+        "service": 8
+      }
+    },
+    "hall": {
+      "name": "园区食堂",
+      "deadline": "11:45",
+      "code": "DIN-02",
+      "process": {
+        "handover": 2,
+        "service": 5
+      }
+    },
+    "station": {
+      "name": "社区餐站",
+      "deadline": "11:35",
+      "code": "COM-03",
+      "process": {
+        "handover": 2,
+        "service": 4
+      }
+    }
+  },
+  "batches": {
+    "A17": {
+      "goods": "鸡丁午餐",
+      "time": "10:38",
+      "status": "复检异常",
+      "alert": true,
+      "root": "IN-A17",
+      "storage": {
+        "node": "cold",
+        "slot": "K-03",
+        "offset": [0.75, -1.55]
+      }
+    },
+    "B08": {
+      "goods": "时蔬餐盒",
+      "time": "10:36",
+      "status": "复检通过",
+      "alert": false,
+      "root": "IN-B08",
+      "storage": {
+        "node": "cold",
+        "slot": "K-02",
+        "offset": [-0.45, 0.1]
+      }
+    },
+    "C24": {
+      "goods": "牛腩午餐",
+      "time": "10:39",
+      "status": "留样待核查",
+      "alert": true,
+      "root": "IN-C24",
+      "storage": {
+        "node": "cold",
+        "slot": "K-01",
+        "offset": [-1.65, 1.75]
+      }
+    }
+  },
+  "records": [
+    {
+      "id": "IN-A17",
+      "time": "09:05",
+      "type": "入库",
+      "node": "cold",
+      "title": "冷藏库入库",
+      "qty": 720,
+      "operator": "冷库收货岗",
+      "temp": 3.9
+    },
+    {
+      "id": "PR-017",
+      "parent": "IN-A17",
+      "time": "09:32",
+      "type": "加工",
+      "node": "prep",
+      "title": "加工分装完成",
+      "qty": 720,
+      "operator": "分装班组"
+    },
+    {
+      "id": "OUT-171",
+      "parent": "PR-017",
+      "time": "09:52",
+      "type": "出库",
+      "node": "dock",
+      "site": "school",
+      "vehicle": "CL-02",
+      "qty": 480,
+      "title": "学校 A 配送出库",
+      "operator": "月台复核岗",
+      "temp": 3.7
+    },
+    {
+      "id": "OUT-172",
+      "parent": "PR-017",
+      "time": "09:54",
+      "type": "出库",
+      "node": "dock",
+      "site": "hall",
+      "vehicle": "CL-02",
+      "qty": 240,
+      "title": "园区食堂配送出库",
+      "operator": "月台复核岗"
+    },
+    {
+      "id": "RC-171",
+      "parent": "OUT-171",
+      "time": "10:15",
+      "type": "签收",
+      "node": "school",
+      "site": "school",
+      "title": "学校 A 签收",
+      "qty": 480,
+      "operator": "收餐验收岗",
+      "seal": "封签完整",
+      "temp": 4.1
+    },
+    {
+      "id": "RC-172",
+      "parent": "OUT-172",
+      "time": "10:28",
+      "type": "签收",
+      "node": "hall",
+      "site": "hall",
+      "title": "园区食堂签收",
+      "qty": 240,
+      "operator": "收餐验收岗",
+      "seal": "封签完整"
+    },
+    {
+      "id": "IN-B08",
+      "time": "09:08",
+      "type": "入库",
+      "node": "cold",
+      "title": "冷藏库入库",
+      "qty": 300,
+      "operator": "冷库收货岗"
+    },
+    {
+      "id": "PR-008",
+      "parent": "IN-B08",
+      "time": "09:35",
+      "type": "加工",
+      "node": "prep",
+      "title": "净菜分装完成",
+      "qty": 300,
+      "operator": "分装班组"
+    },
+    {
+      "id": "OUT-081",
+      "parent": "PR-008",
+      "time": "09:53",
+      "type": "出库",
+      "node": "dock",
+      "site": "station",
+      "vehicle": "CL-02",
+      "qty": 300,
+      "title": "社区餐站配送出库",
+      "operator": "月台复核岗"
+    },
+    {
+      "id": "RC-081",
+      "parent": "OUT-081",
+      "time": "10:34",
+      "type": "签收",
+      "node": "station",
+      "site": "station",
+      "qty": 300,
+      "title": "社区餐站签收",
+      "operator": "收餐验收岗",
+      "seal": "封签完整"
+    },
+    {
+      "id": "IN-C24",
+      "time": "09:12",
+      "type": "入库",
+      "node": "cold",
+      "title": "冷藏库入库",
+      "qty": 360,
+      "operator": "冷库收货岗"
+    },
+    {
+      "id": "PR-024",
+      "parent": "IN-C24",
+      "time": "09:40",
+      "type": "加工",
+      "node": "prep",
+      "title": "热厨分装完成",
+      "qty": 360,
+      "operator": "分装班组"
+    },
+    {
+      "id": "OUT-241",
+      "parent": "PR-024",
+      "time": "09:56",
+      "type": "出库",
+      "node": "dock",
+      "site": "school",
+      "vehicle": "CL-03",
+      "qty": 360,
+      "title": "学校 A 配送出库",
+      "operator": "月台复核岗"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "CL-02",
+      "stops": [
+        ["09:55", "dock"],
+        ["10:15", "school"],
+        ["10:18", "school"],
+        ["10:28", "hall"],
+        ["10:30", "hall"],
+        ["10:34", "station"]
+      ]
+    },
+    {
+      "id": "CL-03",
+      "stops": [
+        ["10:00", "dock"],
+        ["10:22", "school"]
+      ]
+    }
+  ]
+}

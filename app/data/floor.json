@@ -1,0 +1,100 @@
+{
+  "day": "12月16日",
+  "boxSize": 60,
+  "stations": [
+    { "id": "store", "label": "备货区", "role": "备货员" },
+    { "id": "dock", "label": "发车月台", "role": "配送调度" },
+    { "id": "site", "label": "收餐点", "role": "收餐员" }
+  ],
+  "jobs": [
+    {
+      "id": "SO-08",
+      "lot": "D09",
+      "item": "替代鸡丁午餐",
+      "site": "学校 A",
+      "boxes": 8,
+      "truck": "BD-01",
+      "minutes": 15
+    },
+    {
+      "id": "SO-12",
+      "lot": "V12",
+      "item": "时蔬配餐",
+      "site": "园区食堂",
+      "boxes": 3,
+      "truck": "CL-06",
+      "minutes": 12
+    },
+    {
+      "id": "SO-26",
+      "lot": "H26",
+      "item": "蛋羹配餐",
+      "site": "学校 B",
+      "boxes": 4,
+      "truck": "CL-05",
+      "minutes": 17
+    }
+  ],
+  "events": [
+    { "at": 658, "job": "SO-08", "type": "open" },
+    { "at": 660, "job": "SO-08", "type": "pick" },
+    { "at": 663, "job": "SO-08", "type": "depart" },
+    { "at": 669, "job": "SO-12", "type": "open" },
+    { "at": 672, "job": "SO-12", "type": "pick" },
+    { "at": 676, "job": "SO-26", "type": "open" },
+    { "at": 678, "job": "SO-08", "type": "arrive" },
+    { "at": 679, "job": "SO-08", "type": "auto" },
+    { "at": 680, "job": "SO-08", "type": "claim" }
+  ],
+  "sources": [
+    {
+      "id": "GPS-08",
+      "job": "SO-08",
+      "site": "学校 A",
+      "lot": "D09",
+      "kind": "门岗记录",
+      "text": "11:18，BD-01 到学校 A 卸货区。登记项目为车辆进门。",
+      "event": "arrive"
+    },
+    {
+      "id": "POD-08",
+      "job": "SO-08",
+      "site": "学校 A",
+      "lot": "D09",
+      "kind": "电子回单",
+      "text": "页面显示“已签收 8 箱”。数量由装车单带入，收餐员签字栏为空。",
+      "event": "auto"
+    },
+    {
+      "id": "MSG-08",
+      "job": "SO-08",
+      "site": "学校 A",
+      "lot": "D09",
+      "kind": "收餐员留言",
+      "text": "后厨这边只点到七箱。门口那箱谁接了，我还没对上。",
+      "event": "claim"
+    },
+    {
+      "id": "RC-B4",
+      "job": "SO-04",
+      "site": "学校 B",
+      "lot": "F04",
+      "kind": "同车回单",
+      "text": "BD-01 前一趟，学校 B 实收八箱，送收双方已签字。",
+      "signed": ["配送员", "收餐员"],
+      "accepted": 8,
+      "returned": 0
+    },
+    {
+      "id": "RC-A8",
+      "job": "SO-08",
+      "site": "学校 A",
+      "lot": "D09",
+      "kind": "本站复点联签",
+      "text": "收货台复点，七箱入库。一箱封签破损，随车退回。送收双方当场签认。",
+      "signed": ["配送员", "收餐员"],
+      "accepted": 7,
+      "returned": 1
+    }
+  ]
+}

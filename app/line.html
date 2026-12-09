@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>永联智膳 · AI 中央厨房运营决策平台</title>
+    <link rel="stylesheet" href="./src/line.css" />
+  </head>
+  <body>
+    <header>
+      <span class="logo" data-i="layers-3"></span>
+      <h1>永联智膳 <span>AI 中央厨房运营决策平台</span></h1>
+      <button id="ops-open" aria-haspopup="dialog">
+        <i data-i="clipboard-list"></i>运营中心
+      </button>
+      <button
+        class="tag"
+        id="source-tag"
+        title="订单导入"
+        aria-controls="sources"
+      >
+        <i data-i="files"></i><span>订单导入</span>
+      </button>
+      <button id="business-open" aria-haspopup="dialog">
+        <i data-i="panels-top-left"></i><span>经营驾驶舱</span>
+      </button>
+      <button id="emergency" aria-haspopup="dialog" title="AI 应急调度">
+        <i data-i="sparkles"></i><span>AI 调度</span>
+      </button>
+      <div class="present-tools">
+        <button id="showcase">
+          <i data-i="play"></i><span>比赛路演</span>
+        </button>
+        <button
+          id="more-views"
+          aria-label="更多演示方式"
+          aria-expanded="false"
+          aria-controls="view-options"
+        >
+          <i data-i="chevron-right"></i>
+        </button>
+        <div id="view-options">
+          <button id="split">
+            <i data-i="git-compare-arrows"></i><span>双线同屏</span>
+          </button>
+          <button id="demo"><i data-i="orbit"></i><span>产线导览</span></button>
+        </div>
+      </div>
+      <button
+        id="reset"
+        title="重置推演"
+        aria-label="重置推演"
+        data-i="rotate-ccw"
+      ></button>
+      <button
+        id="full"
+        title="切换全屏"
+        aria-label="切换全屏"
+        data-i="maximize-2"
+      ></button>
+    </header>
+    <main>
+      <section class="stage">
+        <div id="world"></div>
+        <div id="twins" hidden>
+          <div id="left"></div>
+          <div id="right"></div>
+        </div>
+        <section id="compare-bar" hidden aria-label="同屏对比">
+          <div id="difference"></div>
+          <nav aria-label="对比工位和时刻">
+            <button id="compare-pack">打包</button>
+            <button id="compare-review">复核</button>
+            <button id="peak"><i data-i="history"></i><span></span></button>
+            <button id="deadline">看截止</button>
+            <button data-trial>开台试算</button>
+          </nav>
+        </section>
+        <section id="trial" hidden aria-label="第二台开台试算">
+          <div class="trial-control">
+            <label for="minute">第二台开台时间</label>
+            <div>
+              <button
+                id="minus-minute"
+                data-i="minus"
+                aria-label="提前一分钟"
+              ></button>
+              <strong id="trial-hour"></strong>
+              <button
+                id="plus-minute"
+                data-i="plus"
+                aria-label="推迟一分钟"
+              ></button>
+            </div>
+          </div>
+          <div class="trial-chart">
+            <div class="trial-legend">
+              <span>增支（元）</span><span>按时</span><span>有延迟</span>
+              <button id="trial-reference"></button>
+            </div>
+            <div class="trial-plot">
+              <div id="cost-bars" aria-hidden="true"></div>
+              <input
+                id="minute"
+                type="range"
+                min="0"
+                max="59"
+                step="1"
+                aria-label="试算第二台开台时间"
+              />
+            </div>
+            <div class="trial-axis">
+              <span>10:00</span><span>10:15</span><span>10:30</span
+              ><span>10:45</span><span>10:59</span>
+            </div>
+          </div>
+          <div class="trial-result">
+            <strong id="trial-delta" aria-live="polite"></strong>
+            <button id="accept-trial">
+              采用试算方案<i data-i="arrow-right"></i>
+            </button>
+          </div>
+        </section>
+        <div id="pins"></div>
+        <div class="readout">
+          <div class="eyebrow">
+            <b></b><span id="origin">模拟数据</span>　/　推演已出库
+          </div>
+          <strong id="done"></strong><span id="total"></span>
+          <div class="completion" aria-hidden="true">
+            <div><i id="progress-fill"></i></div>
+            <b id="percent"></b>
+          </div>
+          <div id="forecast">
+            <i data-i="triangle-alert"></i><i data-i="circle-check"></i
+            ><span></span>
+          </div>
+          <div id="outcome" hidden></div>
+          <button id="pulse" hidden aria-live="polite"></button>
+          <section id="flow" aria-label="工序完成进度">
+            <div class="flow-title">工序进度<span>已完成 / 份</span></div>
+            <div id="station-list"></div>
+          </section>
+          <button id="ops-resources" data-ops="prep"></button>
+          <div class="line-follow">
+            <button id="follow"><i data-i="package"></i>追踪最后一箱</button>
+            <button id="fleet-open"><i data-i="truck"></i>配送</button>
+          </div>
+        </div>
+        <section id="ops-rail" aria-label="午餐履约与待办"></section>
+        <nav class="views" aria-label="相机视角">
+          <button id="home"><i data-i="box"></i>全景</button>
+          <button id="top"><i data-i="scan"></i>俯视</button>
+          <button id="locate"><i data-i="focus"></i>打包特写</button>
+        </nav>
+        <nav class="tools" aria-label="推演工具">
+          <button id="mobile-source" aria-controls="sources">
+            <i data-i="files"></i>导入
+          </button>
+          <button id="insert-live" title="锁定当前进度并插单">
+            <i data-i="plus"></i>插单
+          </button>
+          <button id="tune" aria-controls="settings">
+            <i data-i="sliders-horizontal"></i>调参
+          </button>
+          <button id="results" aria-controls="report">
+            <i data-i="git-compare-arrows"></i>方案
+          </button>
+          <button id="rules"><i data-i="circle-help"></i>说明</button>
+        </nav>
+        <div id="assistant">
+          <div id="chat" hidden>
+            <h2>
+              <i data-i="sparkles"></i>产线助手 <small id="mode">离线指令</small
+              ><button id="dismiss" aria-label="关闭助手" data-i="x"></button>
+            </h2>
+            <div id="messages" role="log" aria-live="polite"></div>
+            <div id="prompts">
+              <button>哪里堵了？</button><button>最晚几点加开？</button
+              ><button>加开要多少钱？</button>
+            </div>
+          </div>
+          <form>
+            <i data-i="sparkles"></i>
+            <input
+              id="request"
+              aria-label="询问产线助手"
+              placeholder="问产线助手，或输入调度指令"
+              autocomplete="off"
+              maxlength="320"
+            />
+            <button aria-label="发送" data-i="arrow-right"></button>
+          </form>
+        </div>
+        <output aria-live="polite"></output>
+        <div id="narration" hidden></div>
+        <div id="detail" hidden>
+          <span></span><button aria-label="关闭工位详情" data-i="x"></button>
+        </div>
+        <div id="timing">
+          <button id="apply"></button>
+          <button data-trial><i data-i="clock-3"></i>开台试算</button>
+          <button id="duel">
+            <i data-i="git-compare-arrows"></i>1 分钟对决
+          </button>
+        </div>
+        <div id="challenge" hidden>
+          <div>
+            <strong id="duel-title"></strong><span id="duel-sub"></span>
+          </div>
+          <div class="challenge-actions">
+            <button id="why" hidden>为什么迟到？</button>
+            <button id="finish"></button>
+          </div>
+        </div>
+      </section>
+      <section id="tracking" hidden aria-label="单箱回放">
+        <div id="lot-callout" aria-hidden="true">
+          <span></span><strong></strong>
+        </div>
+        <div class="trace-title">
+          <strong id="lot-title"></strong>
+          <button id="leave"><i data-i="x"></i>退出追踪</button>
+        </div>
+        <div id="lot-panel">
+          <div id="lot-plans"></div>
+          <div id="lot-status"></div>
+          <div id="lot-steps"></div>
+          <div id="lot-queue" hidden></div>
+          <p id="lot-reason"></p>
+          <button id="lot-delivery"><i data-i="truck"></i>追踪本箱配送</button>
+        </div>
+        <div class="lot-clock">
+          <button id="lot-play"></button>
+          <strong id="lot-time"></strong>
+          <input id="lot-range" type="range" aria-label="单箱时间轴" step="1" />
+          <button id="lot-end">完工</button>
+        </div>
+      </section>
+      <section class="transport">
+        <button id="play" aria-label="播放时间轴" data-i="play"></button>
+        <strong id="time"></strong>
+        <button id="speed">60×</button>
+        <div class="rail">
+          <div class="ticks"></div>
+          <label class="cut">11:00 出库截止</label>
+          <input
+            id="scrub"
+            type="range"
+            min="0"
+            max="5400"
+            step="1"
+            aria-label="推演时间"
+          />
+          <div id="marks"></div>
+        </div>
+      </section>
+      <aside id="drawer" hidden>
+        <div id="data-tabs" hidden>
+          <button id="orders-tab" aria-controls="sources">订单导入</button>
+          <button id="settings-tab" aria-controls="settings">生产参数</button>
+          <button id="close-data" aria-label="关闭参数" data-i="x"></button>
+        </div>
+        <section id="sources" hidden>
+          <div class="import-head">
+            <strong>模拟自动导入</strong>
+            <select id="interval" aria-label="导入间隔">
+              <option value="5">每 5 秒</option>
+              <option value="10" selected>每 10 秒</option>
+              <option value="30">每 30 秒</option>
+            </select>
+          </div>
+          <div class="import-actions">
+            <button id="auto-import">开始自动导入</button>
+            <button id="pull-order">导入下一批</button>
+          </div>
+          <div id="feed-card">
+            <div id="feed-progress" aria-hidden="true"></div>
+            <div class="import-head">
+              <strong id="feed-name">手动推演</strong
+              ><span id="pull-time"></span>
+            </div>
+            <p id="feed-note" role="status">
+              模拟学校新增、修改和取消午餐订单。
+            </p>
+            <div id="order-list"></div>
+            <div id="feed-plan" hidden>
+              <strong id="feed-best"></strong>
+              <span id="feed-impact"></span>
+            </div>
+          </div>
+          <div class="import-head">
+            <strong>自定义上传</strong
+            ><a id="template" download="永联午餐订单模板.csv">下载模板</a>
+          </div>
+          <input type="file" id="upload" accept=".xlsx,.csv,.json" hidden />
+          <button id="pick-orders"><i data-i="files"></i>选择订单文件</button>
+          <p class="file-hint">
+            XLSX 首张表、CSV 或 JSON，最多 5 MB。上传整餐订单，须含「份数」或
+            quantity。仅在本机解析。
+          </p>
+          <p id="import-error" role="alert" hidden></p>
+        </section>
+        <section id="settings">
+          <div class="row">
+            <label for="order-count">午餐订单量</label>
+            <strong
+              ><input
+                id="order-count"
+                type="number"
+                min="1"
+                max="5000"
+                step="1"
+                value="1300"
+              />
+              份</strong
+            >
+          </div>
+          <input
+            id="demand"
+            type="range"
+            aria-label="午餐订单量滑杆"
+            min="1"
+            max="5000"
+            step="1"
+            value="1300"
+          />
+          <div id="presets">
+            <button data-n="1000">常规</button
+            ><button data-n="1100">+10%</button
+            ><button data-n="1300">+30%</button
+            ><button data-n="1500">+50%</button>
+          </div>
+          <div class="stepper">
+            <label for="opening">第二台加开</label>
+            <button
+              id="earlier"
+              aria-label="提前一分钟"
+              data-i="minus"
+            ></button>
+            <select id="opening" aria-label="第二台加开时间"></select>
+            <button id="later" aria-label="推迟一分钟" data-i="plus"></button>
+          </div>
+          <button id="best"></button>
+          <div id="verdict"></div>
+          <div class="import-head">
+            <strong>打包工位</strong><span id="packing-speed"></span>
+          </div>
+          <div id="labor">
+            <label>每台人数<input id="workers" type="number" /></label>
+            <label>效率 (%)<input id="efficiency" type="number" /></label>
+            <label>人工单价<input id="rate" type="number" /></label>
+          </div>
+          <p class="file-hint" id="labor-cost"></p>
+          <div id="cycles">
+            <label>备料 (秒)<input id="prep" type="number" /></label>
+            <label>烹饪 (秒)<input id="cook" type="number" /></label>
+            <label>复核 (秒)<input id="review" type="number" /></label>
+          </div>
+          <p class="file-hint">
+            每批最多 10 份。打包基准为 2 人、100% 效率，每批 34
+            秒，按人数和效率等比例折算。
+          </p>
+          <p id="param-error" role="alert" hidden></p>
+        </section>
+        <section id="report">
+          <h2>
+            <i data-i="git-compare-arrows"></i>方案对比
+            <span>截至 11:00 出库</span
+            ><button aria-label="关闭方案" data-i="x"></button>
+          </h2>
+          <div id="choices">
+            <button id="base"></button>
+            <button id="plus"></button>
+          </div>
+          <div class="row graph-label">
+            <span>打包积压量 · 份</span
+            ><span><em></em>原方案　<em></em>加开后</span>
+          </div>
+          <canvas
+            id="graph"
+            height="100"
+            aria-label="原方案和加开后待打包餐份随时间变化"
+          ></canvas>
+        </section>
+        <button id="switchPanel"></button>
+      </aside>
+    </main>
+    <dialog>
+      <h2>仿真参数<button aria-label="关闭仿真参数" data-i="x"></button></h2>
+      <p>
+        10:00 开工，11:00 为按时出库截止点。每批最多 10
+        份，工位按先到先做处理，工序间允许排队。节拍表示连续生产时每批占用工位的时间。
+      </p>
+      <div id="rates"></div>
+      <p>
+        可选 10:00 到 10:59
+        的任一整分钟启用第二台。临时工位从加开计至打包结束，每 10 分钟
+        <span id="block-cost">20</span>
+        元，不足一档按一档计，最低一档。系统比较所有整分钟方案和单台方案，优先按时份数，再选成本较低、开台较晚的方案。对比数字是截至
+        11:00 完成出库的份数，未计配送时间。
+      </p>
+      <p>
+        画面可旋转缩放，点工位查看处理进度。橙箱代表待打包批次，出库带上每箱最多
+        10
+        份。长队按场地容量示意，以标注的份数为准。演示使用合成参数，设备位置为示意。离线指令支持
+        1,000–1,500 份的整批订单、0–50% 增幅、加开或关闭打包台。
+      </p>
+    </dialog>
+    <dialog id="ops" aria-labelledby="ops-heading">
+      <div class="ops-head">
+        <i data-i="layers-3"></i>
+        <div>
+          <h2 id="ops-heading">永联智膳 · 运营中心</h2>
+          <small id="ops-context"></small>
+        </div>
+        <button id="ops-close" aria-label="关闭运营中心" data-i="x"></button>
+      </div>
+      <nav id="ops-tabs" aria-label="运营模块"></nav>
+      <section id="ops-body"></section>
+      <div id="ops-feedback" role="status"></div>
+    </dialog>
+    <dialog id="business" aria-labelledby="business-heading">
+      <div class="biz-head">
+        <div class="biz-logo" data-i="layers-3"></div>
+        <div>
+          <h2 id="business-heading">永联智膳 · 经营驾驶舱</h2>
+          <p id="biz-source"></p>
+        </div>
+        <button id="biz-feed" hidden></button>
+        <button id="biz-export"><i data-i="files"></i>导出明细</button>
+        <button id="biz-close" aria-label="返回三维产线" data-i="x"></button>
+      </div>
+      <nav id="biz-nav" aria-label="午餐经营模块"></nav>
+      <section id="biz-view" tabindex="-1"></section>
+    </dialog>
+    <dialog id="incident" aria-labelledby="incident-title">
+      <div class="inc-head">
+        <i data-i="sparkles"></i>
+        <div>
+          <h2 id="incident-title">午餐应急调度</h2>
+          <small id="inc-source"></small>
+        </div>
+        <span id="inc-mode" role="status"></span>
+        <button id="inc-close" aria-label="退出应急推演" data-i="x"></button>
+      </div>
+      <div id="inc-recap" hidden></div>
+      <nav id="inc-tabs" aria-label="调度工具">
+        <button data-tool="live"><i data-i="clock-3"></i>实时插单</button>
+        <button data-tool="reverse"><i data-i="search"></i>反向求解</button>
+        <button data-tool="safety"><i data-i="scan-line"></i>食安处置</button>
+        <button data-tool="impact">
+          <i data-i="git-compare-arrows"></i>经营效益
+        </button>
+        <button id="inc-reset"><i data-i="rotate-ccw"></i>重置</button>
+      </nav>
+      <div class="inc-body">
+        <form id="inc-ask">
+          <input
+            id="inc-question"
+            aria-label="应急调度问题"
+            maxlength="320"
+            placeholder="接着问，例如「预算只有 500 元呢？」"
+            required
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="inc-mic"
+            hidden
+            title="使用浏览器语音识别"
+            aria-label="使用浏览器语音识别"
+            data-i="mic"
+          ></button>
+          <button class="inc-action">
+            提交推演<i data-i="arrow-right"></i>
+          </button>
+        </form>
+        <div id="inc-examples">
+          <button>加单与缺勤</button><button>打包机停机</button
+          ><button>配送延误</button><button>当前订单</button>
+        </div>
+        <div id="inc-history" hidden></div>
+        <div id="inc-fields"></div>
+        <div id="inc-options" hidden>
+          <label id="inc-new-order"
+            >插单份数<input id="inc-add" type="number" min="0" max="5000"
+          /></label>
+          <label
+            >增支上限 / 元<input
+              data-setting="budget"
+              type="number"
+              min="0"
+              max="1000000"
+              step="0.01"
+          /></label>
+          <label
+            >租车 / 元每辆<input
+              data-setting="hire"
+              type="number"
+              min="0"
+              max="10000"
+          /></label>
+          <label
+            >增派人 · 0 自动<input
+              data-setting="helpers"
+              type="number"
+              min="0"
+              max="8"
+          /></label>
+          <label
+            >增派车 · 0 自动<input
+              data-setting="reserve"
+              type="number"
+              min="0"
+              max="8"
+          /></label>
+          <label
+            >年营业天数<input
+              data-setting="days"
+              type="number"
+              min="1"
+              max="366"
+          /></label>
+          <label
+            >每份迟供损失 / 元<input
+              data-setting="loss"
+              type="number"
+              min="0"
+              max="10000"
+              step="0.01"
+          /></label>
+          <label id="inc-lot-label"
+            >异常批次<select id="inc-lot"></select
+          ></label>
+          <button id="inc-supply">模拟替代餐补供</button>
+        </div>
+        <div id="inc-result" aria-live="polite"></div>
+      </div>
+      <div class="inc-foot">
+        <small id="inc-state"></small>
+        <button id="inc-compare">
+          <i data-i="git-compare-arrows"></i>双屏对决
+        </button>
+        <button id="inc-report"><i data-i="files"></i>导出决策报告</button>
+        <button id="inc-apply" class="inc-action">
+          <i data-i="play"></i>采用并回放
+        </button>
+      </div>
+    </dialog>
+    <section id="fleet" hidden aria-label="配送追踪">
+      <div class="fleet-head">
+        <b><i data-i="truck"></i>配送追踪</b>
+        <select id="fleet-trip" aria-label="选择配送车次"></select>
+        <button id="fleet-close"><i data-i="arrow-left"></i>返回产线</button>
+      </div>
+      <div id="fleet-empty" hidden></div>
+      <div class="fleet-map" hidden>
+        <canvas aria-label="模拟配送路线与车辆位置"></canvas>
+        <div>片区示意　<span>● 当前车辆</span>　● 其他在途车辆</div>
+      </div>
+      <div id="fleet-panel">
+        <div class="fleet-status">
+          <b id="fleet-id"></b><strong id="fleet-state"></strong>
+        </div>
+        <div id="fleet-load"></div>
+        <progress id="fleet-bar" aria-label="装车进度"></progress>
+        <div id="fleet-eta"></div>
+        <div id="fleet-incident" role="status" hidden></div>
+        <div class="fleet-title">交接清单 <b id="fleet-signed"></b></div>
+        <div id="fleet-stops"></div>
+        <div class="fleet-actions">
+          <button id="fleet-fault">
+            <i data-i="triangle-alert"></i>模拟车辆故障
+          </button>
+          <button id="fleet-save"><i data-i="file-check-2"></i>保存回单</button>
+        </div>
+        <div id="fleet-note" role="status"></div>
+      </div>
+      <div class="fleet-controls">
+        <button id="fleet-play"></button>
+        <strong id="fleet-time"></strong>
+        <input
+          id="fleet-range"
+          type="range"
+          step="1"
+          aria-label="配送推演时间轴"
+        />
+        <nav aria-label="跳转配送节点">
+          <button id="fleet-load-at">装车</button>
+          <button id="fleet-drive">在途</button>
+          <button id="fleet-sign">签收</button>
+          <button id="fleet-home">返厨</button>
+        </nav>
+      </div>
+    </section>
+    <section id="inc-replay" hidden aria-label="应急方案三维回放">
+      <div class="inc-head">
+        <strong id="inc-time"></strong><span id="inc-track"></span>
+        <nav id="chapters" aria-label="跳转到路演章节" hidden></nav>
+        <button id="inc-switch">
+          <i data-i="git-compare-arrows"></i><span>双屏对决</span>
+        </button>
+        <button id="inc-next"><i data-i="plus"></i>此刻插单</button>
+        <button id="inc-return"><i data-i="arrow-left"></i>返回决策</button>
+      </div>
+      <div id="inc-versus" hidden>
+        <div></div>
+        <div></div>
+      </div>
+      <div id="inc-delta" hidden></div>
+      <div id="inc-stage" hidden>
+        <small></small><strong></strong><span></span>
+      </div>
+      <div id="inc-map">
+        <div><b>配送线路</b><small>片区示意</small></div>
+        <canvas
+          width="620"
+          height="360"
+          aria-label="央厨至东区、中区、西区的模拟配送进度"
+        ></canvas>
+        <div id="inc-arrivals"></div>
+      </div>
+      <div class="inc-live">
+        <strong id="inc-phase"></strong><span id="inc-progress"></span>
+        <input
+          type="range"
+          min="0"
+          step="1"
+          id="inc-scrub"
+          aria-label="应急回放进度"
+        />
+        <button id="inc-toggle" aria-label="暂停回放" data-i="pause"></button>
+      </div>
+    </section>
+    <script type="module" src="./src/line.js"></script>
+  </body>
+</html>

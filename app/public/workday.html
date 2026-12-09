@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>午餐采购复核台 · 永联赛前备选</title>
+    <style>
+      :root {
+        font:
+          16px/1.6 system-ui,
+          "PingFang SC",
+          sans-serif;
+        color: #18362a;
+        background: #f1f3ec;
+        --green: #174838;
+        --cream: #fcfcf4;
+        --line: #cdd7c7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 4px;
+      }
+      header {
+        background: #143e30;
+        color: white;
+      }
+      .bar,
+      main {
+        margin: auto;
+        width: min(1140px, 93%);
+      }
+      .bar,
+      .heading,
+      .actions,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .bar {
+        padding: 14px 0;
+      }
+      .bar a {
+        font-size: 14px;
+      }
+      .heading {
+        margin: 30px 0 20px;
+        align-items: end;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(27px, 4vw, 50px);
+        line-height: 1.15;
+        letter-spacing: -0.05em;
+      }
+      .eyebrow {
+        font-size: 13px;
+        color: #50684f;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      .flag {
+        font-size: 13px;
+        color: #6b4b1f;
+        background: #fff1cb;
+        padding: 4px 11px;
+        border-radius: 20px;
+        white-space: nowrap;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.3fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .panel {
+        background: var(--cream);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 22px;
+        margin-bottom: 16px;
+      }
+      .cards {
+        background: var(--green);
+        color: #faffef;
+      }
+      .cards .eyebrow {
+        color: #c7ddbd;
+      }
+      .cards h2 {
+        font-size: 25px;
+        margin: 5px 0 8px;
+      }
+      .cards p {
+        line-height: 1.55;
+      }
+      .cards dl {
+        margin: 16px 0 0;
+      }
+      .row {
+        border-top: 1px solid #bccbbf45;
+        padding: 7px 0;
+      }
+      .row dt {
+        font-size: 14px;
+      }
+      .row dd {
+        margin: 0;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .panel h2 {
+        font-size: 21px;
+      }
+      .panel p + form,
+      .panel label {
+        display: block;
+        margin-top: 12px;
+      }
+      label {
+        font-weight: 650;
+      }
+      .muted,
+      .status,
+      footer {
+        font-size: 14px;
+        color: #506151;
+      }
+      .link {
+        background: none;
+        color: #1a664a;
+        border: 0;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        padding: 1px 0;
+      }
+      .primary {
+        padding: 8px 16px;
+        color: #fff;
+        border: 0;
+        border-radius: 5px;
+        background: #21523a;
+        font-weight: 700;
+      }
+      button:disabled {
+        opacity: 0.56;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #bf833d;
+        outline-offset: 3px;
+      }
+      textarea,
+      input {
+        border: 1px solid #aabbab;
+        border-radius: 5px;
+        background: white;
+        color: #21372c;
+        padding: 7px 9px;
+      }
+      textarea {
+        width: 100%;
+        height: 76px;
+        resize: vertical;
+      }
+      input {
+        width: 98px;
+      }
+      .actions {
+        margin-top: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      .note {
+        padding: 10px 12px;
+        background: #edf2e7;
+        border-left: 3px solid #648266;
+        margin-top: 12px;
+      }
+      .sheet {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 10px 0;
+        font-size: 14px;
+        text-align: left;
+      }
+      .sheet th,
+      .sheet td {
+        border-top: 1px solid var(--line);
+        padding: 7px 4px;
+      }
+      .sheet td:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      #log {
+        padding-left: 22px;
+        margin: 8px 0;
+      }
+      footer {
+        padding: 5px 0 35px;
+      }
+      .status:not(:empty) {
+        display: block;
+        margin-top: 8px;
+      }
+      button:hover:not(:disabled) {
+        filter: brightness(1.12);
+      }
+      @media (max-width: 760px) {
+        .layout {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        .layout > div {
+          width: 100%;
+        }
+        .heading {
+          align-items: start;
+          flex-wrap: wrap;
+        }
+        .panel {
+          padding: 16px;
+        }
+        .bar {
+          font-size: 14px;
+        }
+        .heading {
+          margin-top: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <strong>永联实业 / 赛前业务样例</strong
+        ><a href="./lab.html">选题试验台 ↗</a>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">中央厨房 · 次日午餐</p>
+          <h1>午餐采购复核台</h1>
+        </div>
+        <span class="flag">模拟演示 · 合成单据</span>
+      </div>
+      <div class="layout">
+        <div>
+          <section class="panel cards">
+            <span class="eyebrow">学校 A / 上海青 / 午餐</span>
+            <h2 id="headline"></h2>
+            <p id="decision" aria-live="polite"></p>
+            <dl id="summary"></dl>
+          </section>
+          <section class="panel">
+            <h2>原始单据</h2>
+            <table class="sheet">
+              <thead>
+                <tr>
+                  <th>编号</th>
+                  <th>记录</th>
+                  <th>原值</th>
+                </tr>
+              </thead>
+              <tbody id="evidence"></tbody>
+            </table>
+            <p class="muted">
+              库存均为可用毛重。净料率、箱规由样例给定，需求按毛重向上取整至公斤。
+            </p>
+          </section>
+        </div>
+        <div>
+          <section class="panel">
+            <p class="eyebrow">配餐员 / 报餐变更</p>
+            <h2>复核学校改餐消息</h2>
+            <label for="message">学校 A 次日午餐消息</label
+            ><textarea id="message" maxlength="160">
+学校A明天午餐改为1200份</textarea
+            >
+            <p class="muted">
+              离线规则识别学校、餐次和最终总份数。只给增减量的消息需要人工补全。
+            </p>
+            <div class="actions">
+              <button id="apply" class="primary">确认餐数</button
+              ><span id="message-status" role="status"></span>
+            </div>
+          </section>
+          <section class="panel">
+            <p class="eyebrow">采购员 / 采购变更单</p>
+            <h2>复核需要追加的箱数</h2>
+            <p id="math" class="note"></p>
+            <div class="actions">
+              <button id="order" class="primary">登记模拟追加单</button
+              ><button id="export" class="link">下载复核记录 CSV</button>
+            </div>
+          </section>
+          <section class="panel">
+            <p class="eyebrow">仓管员 / 到货核对</p>
+            <h2>核销原采购单 PO-07</h2>
+            <p class="muted">
+              本例按一次最终交货结清原单，未交数量列入差异。追加单独立计入在途。
+            </p>
+            <form id="receive">
+              <label for="weight">本单实收毛重（kg）</label>
+              <div class="actions">
+                <input
+                  id="weight"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  required
+                  value="95"
+                /><button class="primary">确认实收</button>
+              </div>
+            </form>
+            <p class="status" id="receipt-status" role="status"></p>
+          </section>
+          <section class="panel">
+            <div class="bar" style="width: 100%; padding: 0">
+              <h2>本次操作记录</h2>
+              <button id="reset" class="link">重置样例</button>
+            </div>
+            <ol id="log"></ol>
+            <p class="muted">记录只在当前页面内生效，刷新会恢复样例。</p>
+          </section>
+        </div>
+      </div>
+      <footer>
+        本题参考永联公开披露的集采测算场景，岗位流程和数据待企业确认。
+        <a
+          href="https://www.jiangsu.gov.cn/art/2024/12/24/art_89092_11456429.html"
+          target="_blank"
+          rel="noreferrer"
+          >江苏省政府报道 ↗</a
+        >
+      </footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const recipe = { grams: 120, yieldPercent: 80 },
+        original = {
+          meals: 1000,
+          usable: 30,
+          received: 20,
+          ordered: 100,
+          box: 10,
+        };
+      const evidence = [
+        ["ME-01", "原报餐单", original.meals + " 份"],
+        ["RC-01", "每份净料", recipe.grams + " g"],
+        ["RC-01", "净料率", recipe.yieldPercent + "%"],
+        ["ST-04", "期初可用库存", original.usable + " kg"],
+        ["IN-06", "另批已入库", original.received + " kg"],
+        ["PO-07", "原采购单", original.ordered + " kg"],
+        ["SP-02", "采购箱规", original.box + " kg"],
+      ];
+      const initial = () => ({
+        meals: original.meals,
+        actual: null,
+        added: 0,
+        supplementCount: 0,
+        log: ["已载入原报餐单、库存和采购单。"],
+      });
+      let state = initial();
+      function calculate() {
+        const need = Math.ceil(
+          (state.meals * recipe.grams * 100) / (1000 * recipe.yieldPercent),
+        );
+        const available =
+          original.usable + original.received + (state.actual ?? 0);
+        const pending =
+          (state.actual === null ? original.ordered : 0) + state.added;
+        const gap = Math.max(0, need - available - pending);
+        return {
+          need,
+          available,
+          pending,
+          gap,
+          boxes: Math.ceil(gap / original.box),
+        };
+      }
+      function cells(parent, tag, values) {
+        const row = document.createElement(tag === "td" ? "tr" : "div");
+        if (tag === "dt") row.className = "row";
+        values.forEach((v, i) => {
+          const cell = document.createElement(
+            tag === "dt" && i === 1 ? "dd" : tag,
+          );
+          cell.textContent = v;
+          row.append(cell);
+        });
+        parent.append(row);
+      }
+      $("weight").max = original.ordered;
+      evidence.forEach((r) => cells($("evidence"), "td", r));
+      function draw() {
+        const { need, available, pending, gap, boxes } = calculate();
+        $("headline").textContent = gap
+          ? "预计缺 " + gap + " kg"
+          : "预计已覆盖用料";
+        $("decision").textContent = gap
+          ? "按 " +
+            original.box +
+            " kg 一箱，建议采购员复核追加 " +
+            boxes +
+            " 箱。"
+          : pending
+            ? "仍有 " + pending + " kg 在途，仓管需核对实际到货。"
+            : "已到库数量覆盖模拟用料需求。";
+        $("summary").replaceChildren();
+        [
+          ["确认餐数", state.meals + " 份"],
+          ["所需毛重", need + " kg"],
+          ["当前可用", available + " kg"],
+          ["尚待交付", pending + " kg"],
+          ["已登记追加", state.added + " kg"],
+        ].forEach((r) => cells($("summary"), "dt", r));
+        $("math").textContent =
+          state.meals +
+          " 份 × " + recipe.grams + " g ÷ " + recipe.yieldPercent + "% → " +
+          need +
+          " kg 毛重。扣除可用 " +
+          available +
+          " kg 和在途 " +
+          pending +
+          " kg，预计缺 " +
+          gap +
+          " kg。" +
+          (available + pending > need
+            ? "预计余量 " +
+              (available + pending - need) +
+              " kg，采购员可复核订单。"
+            : "");
+        $("order").disabled = !boxes;
+        $("weight").disabled = state.actual !== null;
+        $("receive").querySelector("button").disabled = state.actual !== null;
+        $("receipt-status").textContent =
+          state.actual === null
+            ? "PO-07 待验收。"
+            : "PO-07 已结清，实收 " +
+              state.actual +
+              " kg，短交 " +
+              (original.ordered - state.actual) +
+              " kg。";
+        $("log").replaceChildren(
+          ...state.log.map((t) => {
+            const li = document.createElement("li");
+            li.textContent = t;
+            return li;
+          }),
+        );
+      }
+      $("apply").onclick = () => {
+        const msg = $("message").value.normalize("NFKC").replace(/\s/g, "");
+        const match =
+          /^学校A(?:明天|明日|次日)午餐(?:改为|改成|调整为|增至|减至)([1-9]\d{0,3})份[。！!]?$/.exec(
+            msg,
+          );
+        if (!match) {
+          $("message-status").textContent =
+            "待人工核对。示例：学校A明天午餐改为1200份";
+          return;
+        }
+        const meals = Number(match[1]);
+        if (meals === state.meals) {
+          $("message-status").textContent = "餐数已一致。";
+          return;
+        }
+        state.log.push(
+          "ME-01 餐数由 " + state.meals + " 调整为 " + meals + " 份。",
+        );
+        state.meals = meals;
+        $("message-status").textContent = "已确认 " + meals + " 份。";
+        draw();
+      };
+      $("order").onclick = () => {
+        const { boxes } = calculate();
+        if (!boxes) return;
+        const qty = boxes * original.box;
+        state.added += qty;
+        state.supplementCount += 1;
+        state.log.push(
+          "PO-07-A" + state.supplementCount + " 采购追加 " + boxes + " 箱 / " + qty + " kg，已列在途，待签收。",
+        );
+        draw();
+      };
+      $("receive").onsubmit = (e) => {
+        e.preventDefault();
+        if (state.actual !== null || !$("weight").validity.valid) return;
+        state.actual = Number($("weight").value);
+        state.log.push(
+          "PO-07 原订 " + original.ordered + " kg，实收 " +
+            state.actual +
+            " kg，短交 " +
+            (original.ordered - state.actual) +
+            " kg。",
+        );
+        draw();
+      };
+      $("reset").onclick = () => {
+        state = initial();
+        $("weight").value = 95;
+        $("message").value = "学校A明天午餐改为1200份";
+        $("message-status").textContent = "";
+        draw();
+      };
+      $("export").onclick = () => {
+        const c = calculate();
+        const rows = [
+          ["午餐采购复核记录", "模拟演示"],
+          ...evidence,
+          ["学校A次日午餐", state.meals + " 份"],
+          ["所需毛重", c.need + " kg"],
+          ["可用", c.available + " kg"],
+          ["待交付", c.pending + " kg"],
+          [
+            "PO-07实收",
+            state.actual === null ? "待验收" : state.actual + " kg",
+          ],
+          ["预计缺口", c.gap + " kg"],
+          ["建议追加", c.boxes + " 箱"],
+          ...state.log.map((t) => ["操作记录", t]),
+        ];
+        const csv = rows
+          .map((r) =>
+            r.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(","),
+          )
+          .join("\r\n");
+        const url = URL.createObjectURL(
+          new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "学校A-午餐采购复核-模拟.csv";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      draw();
+    </script>
+  </body>
+</html>

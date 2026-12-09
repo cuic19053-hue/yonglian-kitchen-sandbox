@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0d1818" />
+    <title>午餐铃响之前 · 永联央厨</title>
+    <link rel="stylesheet" href="./src/show.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23c7e76a'/%3E%3Cpath d='m8 16 16-8 16 8v16l-16 8-16-8zm0 0 16 8 16-8m-16 8v16' fill='none' stroke='%23172f31' stroke-width='3'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header>
+      <a class="identity" id="home" href="./"
+        ><i aria-hidden="true">◩</i><span>永联央厨</span></a
+      >
+      <div class="top-right">
+        <a href="./floor.html">三维交接现场 ↗</a><span class="mock">模拟演示</span><button id="reset">重置</button
+        ><button id="full" aria-label="切换全屏">全屏</button>
+      </div>
+    </header>
+    <main>
+      <div class="mast">
+        <div>
+          <p class="locator">张家港　/　中央厨房</p>
+          <h1>午餐铃响之前<span>。</span></h1>
+        </div>
+        <nav aria-label="选择现场镜头">
+          <button data-mode="bell" aria-pressed="true">餐铃对决</button
+          ><button data-mode="cargo" aria-pressed="false">同车透视</button
+          ><button data-mode="replay" aria-pressed="false">签收倒带</button>
+        </nav>
+      </div>
+      <section id="stage" aria-label="交互推演">
+        <div id="visual" aria-label="实时三维示意，可拖动旋转">
+          <div id="comparison" hidden>
+            <div class="compare-tags">
+              <span id="original-label"></span><span id="changed-label"></span>
+            </div>
+            <div id="cut">
+              <button
+                type="button"
+                id="wipe"
+                role="slider"
+                aria-label="两班次画面分界"
+                aria-valuemin="5"
+                aria-valuemax="95"
+                aria-valuenow="50"
+              >
+                ‹ ›
+              </button>
+            </div>
+          </div>
+          <span id="fallback" hidden>当前设备使用数据视图</span>
+        </div>
+        <div class="scope" aria-hidden="true"></div>
+        <div class="scene-copy">
+          <p class="over" id="scene-label"></p>
+          <h2 id="question"></h2>
+          <div class="readout" id="readout"></div>
+          <p id="verdict" aria-live="polite"></p>
+        </div>
+        <div class="visual-caption">
+          <b id="view-name"></b><span id="view-tip">拖动查看其他角度</span>
+        </div>
+      </section>
+      <section class="console" aria-label="控制台">
+        <div class="input-bank">
+          <div id="switches"></div>
+          <div class="scrub" id="scrub">
+            <label for="timeline" id="time-label"></label
+            ><input id="timeline" type="range" step="1" /><output
+              id="time-value"
+              for="timeline"
+            ></output
+            ><button id="play">播放</button>
+          </div>
+          <div id="action-row"></div>
+        </div>
+        <div class="output-bank">
+          <div class="out-head">
+            <span id="unit-name"></span><strong id="quantity"></strong>
+          </div>
+          <canvas id="matrix" height="44" aria-hidden="true"></canvas>
+          <p id="matrix-label"></p>
+        </div>
+      </section>
+      <details id="proof">
+        <summary>查看本幕的计算与单据</summary>
+        <div id="proof-body"></div>
+      </details>
+    </main>
+    <script type="module" src="./src/show.js"></script>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#143c38" />
+    <title>永联实业 · 赛题试验台</title>
+    <link rel="stylesheet" href="./src/lab.css" />
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-in">
+        <div class="identity">
+          <b aria-hidden="true">▥</b> 永联实业 <span>/</span> 赛题试验台
+        </div>
+        <a id="kitchen" href="./">央厨 3D 沙盘 ↗</a>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">张家港 · AI 入企黑客松</p>
+          <h1>赛前选题试验台</h1>
+        </div>
+        <div class="demo-flag"><i></i>模拟演示 · 备选题</div>
+      </div>
+      <p class="business-entry"><a href="./line.html">5D 产线推演 · 晚一分钟加开打包台，午餐还来得及吗？ →</a></p>
+      <p class="business-entry"><a href="./show.html">午餐铃响之前 · 进入三幕互动剧场 →</a></p>
+      <p class="business-entry"><a href="./workday.html">午餐采购复核台 · 从学校改餐到到货验收 →</a></p>
+      <nav id="topics" aria-label="选择备选赛题"></nav>
+      <div class="work">
+        <section class="case">
+          <span class="role" id="role"></span>
+          <h2 id="title"></h2>
+          <p id="question"></p>
+          <div id="controls"></div>
+          <div class="actions">
+            <button id="challenge"></button><button id="reset">恢复样例</button>
+          </div>
+        </section>
+        <section class="result">
+          <div class="result-head">
+            <div>
+              <p class="eyebrow">推演结果</p>
+              <h3 id="chart-title"></h3>
+            </div>
+            <div class="switch" id="strategies" aria-label="查看推演方案"></div>
+          </div>
+          <div id="chart"></div>
+          <div id="metrics"></div>
+          <p id="explain" aria-live="polite"></p>
+        </section>
+      </div>
+      <section class="records">
+        <div class="records-head">
+          <h3>计算依据</h3>
+          <span>合成业务记录</span>
+        </div>
+        <div id="sheet"></div>
+        <p id="rules"></p>
+      </section>
+      <footer>
+        <p id="origin"></p>
+        <a
+          href="https://bytedance.feishuapp.com/app/app_17jrpfbhye0"
+          target="_blank"
+          rel="noreferrer"
+          >查看飞书大赛案例 ↗</a
+        >
+      </footer>
+    </main>
+    <script type="module" src="./src/lab.js"></script>
+  </body>
+</html>

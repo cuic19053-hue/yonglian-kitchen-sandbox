@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#132c2a" />
+    <link rel="icon" href="data:," />
+    <title>永联央厨 · 三维交接现场</title>
+    <link rel="stylesheet" href="./src/floor.css" />
+  </head>
+  <body>
+    <header>
+      <strong><i>▧</i> 永联央厨</strong>
+      <div>
+        <span class="mock">模拟演示</span><a href="./show.html">午餐剧场 ↗</a
+        ><button id="reset">重置练习</button>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <small>张家港　/　团餐配送</small>
+          <h1>交接现场</h1>
+        </div>
+        <span id="save"></span>
+      </div>
+      <div class="workspace">
+        <div class="left">
+          <section
+            id="scene"
+            aria-label="三维交接现场，拖动旋转，点击工位选择待办"
+          >
+            <div id="world"></div>
+            <div id="pins"></div>
+            <span class="view-tag">工位剖面 · 空间示意</span
+            ><span class="tip" id="tip">拖动旋转　·　点击工位或餐箱</span
+            ><button id="homecam">复位镜头</button>
+          </section>
+          <section class="replay">
+            <div>
+              <b>交接回放</b><strong id="clock"></strong
+              ><button id="live">返回当前</button>
+            </div>
+            <div>
+              <button id="play">回放</button
+              ><input id="time" type="range" aria-label="历史时间轴" step="1" />
+            </div>
+            <p id="event"></p>
+          </section>
+          <section class="ledger">
+            <h2>交接记录</h2>
+            <div id="log"></div>
+          </section>
+        </div>
+        <aside>
+          <nav id="stations" aria-label="切换工位"></nav>
+          <div id="jobs"></div>
+          <section class="task">
+            <small id="kicker"></small>
+            <h2 id="title"></h2>
+            <p id="message"></p>
+            <button id="case-context" hidden></button>
+            <div class="metric" id="stats"></div>
+            <div id="sources"></div>
+            <div id="forms"></div>
+            <p role="status" id="feedback"></p>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        央厨团餐配送 ·
+        合成工单。按本场练习约定，以本站送收双方复点为差异核销依据。<a
+          href="https://www.jiangsu.gov.cn/art/2024/12/24/art_89092_11456429.html"
+          target="_blank"
+          rel="noreferrer"
+          >企业业务背景 ↗</a
+        >
+      </footer>
+    </main>
+    <dialog id="ticket">
+      <div class="ticket-top">
+        <small>模拟单据</small><button id="close">关闭</button>
+      </div>
+      <h2 id="ticket-title"></h2>
+      <div id="ticket-meta"></div>
+      <blockquote id="quote"></blockquote>
+      <p id="ticket-note"></p>
+    </dialog>
+    <script type="module" src="./src/floor.js"></script>
+  </body>
+</html>

@@ -1,0 +1,67 @@
+{
+  "defaults": {
+    "batch": "A17",
+    "priority": "school",
+    "deadline": "11:30",
+    "delay": 20,
+    "dispatch": "10:55",
+    "capacity": 600,
+    "backup": true
+  },
+  "decision": "10:40",
+  "maxCapacity": 900,
+  "minDispatch": "10:40",
+  "maxDispatch": "11:35",
+  "central": {
+    "name": "央厨补产",
+    "readyMinutes": 26,
+    "stock": 900,
+    "baseCost": 180,
+    "unitCost": 1.8,
+    "minutes": {
+      "school": 24,
+      "hall": 18,
+      "station": 20
+    },
+    "lot": "R31",
+    "source": "dock",
+    "stage": "独立原料补产",
+    "vehicle": "BC-01",
+    "loadBase": 2,
+    "boxesPerMinute": 5
+  },
+  "reserve": {
+    "name": "备用点调拨",
+    "readyMinutes": 7,
+    "stock": 780,
+    "carDue": "10:40",
+    "baseCost": 240,
+    "unitCost": 1.1,
+    "minutes": {
+      "school": 15,
+      "hall": 15,
+      "station": 22
+    },
+    "lot": "D09",
+    "source": "reserve",
+    "stage": "已备冷藏餐盒",
+    "vehicle": "BD-01",
+    "loadBase": 1,
+    "boxesPerMinute": 5
+  },
+  "between": {
+    "school": {
+      "hall": 7,
+      "station": 14
+    },
+    "hall": {
+      "school": 10,
+      "station": 8
+    },
+    "station": {
+      "school": 14,
+      "hall": 8
+    }
+  },
+  "boxCapacity": 60
+}

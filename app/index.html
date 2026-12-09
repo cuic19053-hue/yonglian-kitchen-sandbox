@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#142c31" />
+    <title>永联央厨 · 异常处置沙盘</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23c7e76a'/%3E%3Cpath d='m8 16 16-8 16 8v16l-16 8-16-8zm0 0 16 8 16-8m-16 8v16' fill='none' stroke='%23172f31' stroke-width='3'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="brandmark" data-i="layers-3"></span
+        ><strong>永联央厨</strong><span class="brand-sub">食配调度工作台</span>
+      </div>
+      <nav aria-label="工作台导航">
+        <button class="nav active" data-jump="work">
+          <i data-i="box"></i>处置沙盘</button
+        ><button class="nav" data-jump="plans">
+          <i data-i="git-compare-arrows"></i>方案推演</button
+        ><button class="nav" data-jump="ledger">
+          <i data-i="files"></i>证据台账
+        </button>
+      </nav>
+      <div class="nav-end">
+        <span class="mock"><b></b>模拟演示</span
+        ><button
+          class="icon-btn"
+          id="settings"
+          title="模型连接与数据说明"
+          aria-label="模型连接与数据说明"
+        >
+          <i data-i="settings-2"></i>
+        </button>
+      </div>
+    </header>
+    <main id="work">
+      <div class="hero">
+        <div>
+          <div class="context">
+            <i data-i="map-pin"></i> 张家港 · 永联村 <span>/</span> 12.16–18 AI
+            入企黑客松 · 永联实业专场
+          </div>
+          <h1>央厨异常处置沙盘</h1>
+        </div>
+        <div class="hero-actions">
+          <button class="btn field-launch" id="field-launch">
+            <i data-i="orbit"></i>沉浸行动
+          </button>
+          <button class="btn white" id="reset">
+            <i data-i="rotate-ccw"></i>重置</button
+          ><button class="btn lime" id="demo"></button>
+        </div>
+      </div>
+      <form class="command" id="command">
+        <span class="ai-mark"><i data-i="audio-lines"></i></span
+        ><label for="q">情景指令</label
+        ><input
+          id="q"
+          aria-label="输入调度问题"
+          autocomplete="off"
+          value="A17 批次复检异常，备用车晚到 20 分钟。学校 A 还能赶上 11:30 的午餐吗？"
+        /><button
+          type="button"
+          id="mic"
+          class="icon-btn"
+          title="语音输入"
+          aria-label="语音输入"
+        >
+          <i data-i="mic"></i></button
+        ><button class="run" id="run"><i data-i="sparkles"></i>执行研判</button>
+      </form>
+      <div class="notice" id="notice" role="status" hidden></div>
+      <div class="workspace">
+        <section class="panel space-card" id="space">
+          <div class="panel-heading">
+            <div class="heading-title">
+              <i data-i="box"></i>
+              <h2>空间追溯</h2>
+              <span class="dim">3D</span>
+            </div>
+            <div class="space-tools">
+              <div class="seg">
+                <button id="iso" class="active">等距</button
+                ><button id="topview">俯视</button>
+              </div>
+              <button
+                class="icon-btn"
+                id="expand"
+                title="放大沙盘"
+                aria-label="放大沙盘"
+              >
+                <i data-i="maximize-2"></i>
+              </button>
+            </div>
+          </div>
+          <div class="stage" id="stage">
+            <div class="stage-caption">
+              <b></b><strong id="map-mode">中央厨房</strong
+              ><span id="map-mode-sub">剖面示意</span>
+            </div>
+            <div class="compass"><small>N</small><i id="north"></i></div>
+            <button id="exit-preview" class="exit-preview" hidden>
+              返回历史现场
+            </button>
+            <div class="stage-story" id="story" hidden></div>
+            <div class="map-controls">
+              <button id="plus" title="放大" aria-label="放大">
+                <i data-i="plus"></i></button
+              ><button id="minus" title="缩小" aria-label="缩小">
+                <i data-i="minus"></i></button
+              ><button id="center" title="复位视角" aria-label="复位视角">
+                <i data-i="scan"></i>
+              </button>
+            </div>
+            <div class="legend">
+              <span><b class="s-red"></b>异常关联</span
+              ><span><b class="s-teal"></b>已追溯</span
+              ><span><b class="s-gray"></b>其他节点</span>
+            </div>
+            <span class="orbit-tip"
+              ><i data-i="rotate-3d"></i>拖动旋转 · 滚轮缩放</span
+            >
+          </div>
+          <div class="replay">
+            <div class="time-head">
+              <div class="heading-title">
+                <i data-i="history"></i>
+                <h2 id="replay-title">事件回放</h2>
+                <span class="dim">4D</span>
+              </div>
+              <strong class="readout" id="readout"></strong>
+            </div>
+            <div class="timeline-row">
+              <button id="play" class="play" aria-label="播放时间轴"></button>
+              <div class="timeline">
+                <input type="range" id="time" aria-label="历史时间轴" />
+                <div id="pins" class="pins"></div>
+                <div id="time-ticks" class="ticks"></div>
+              </div>
+              <button id="speed" class="speed" title="切换播放速度">1×</button>
+            </div>
+            <div id="eventline" class="eventline"></div>
+          </div>
+        </section>
+        <aside class="panel assessment">
+          <div class="panel-heading">
+            <div class="heading-title">
+              <i data-i="scan-line"></i>
+              <h2 id="aside-title">异常研判</h2>
+            </div>
+            <button id="batch-switch" class="text-button">
+              切换批次 <i data-i="chevrons-up-down"></i>
+            </button>
+          </div>
+          <div id="aside-body"></div>
+        </aside>
+      </div>
+      <section id="plans" class="section-block">
+        <div class="section-title">
+          <div class="heading-title">
+            <span class="title-icon"><i data-i="git-compare-arrows"></i></span>
+            <h2>补供方案推演</h2>
+            <span class="dim">5D</span>
+          </div>
+          <span class="section-note"><b></b>参数联动计算</span>
+        </div>
+        <div class="plan-settings panel">
+          <label for="dispatch"
+            >指定发车 <strong id="dispatch-val"></strong
+            ><input id="dispatch" type="range" /></label
+          ><label for="capacity"
+            >车辆容量 <strong id="capacity-val"></strong
+            ><input id="capacity" type="range" min="60" step="60" /></label
+          ><label class="delay"
+            >备用车晚到
+            <span
+              ><input id="delay" type="number" min="0" max="180" /> 分钟</span
+            ></label
+          ><label class="switch-label"
+            >启用备用车 <input id="backup" type="checkbox" role="switch"
+          /></label>
+        </div>
+        <div class="plans-grid" id="plan-results"></div>
+      </section>
+      <section id="ledger" class="section-block">
+        <div class="section-title">
+          <div class="heading-title">
+            <span class="title-icon"><i data-i="files"></i></span>
+            <h2>批次证据台账</h2>
+          </div>
+          <span class="section-note">点击记录回到现场</span>
+        </div>
+        <div class="panel table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>记录编号</th>
+                <th>环节</th>
+                <th>业务记录</th>
+                <th>份数</th>
+                <th>关联车辆</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>
+        <span><i data-i="layers-3"></i>永联央厨 · 异常处置沙盘</span
+        ><span>模拟演示 · 合成业务数据与示意布局</span>
+      </footer>
+    </main>
+    <dialog id="operation" aria-label="午餐保供行动" data-phase="cover">
+      <div class="operation-cover"></div>
+      <div id="field-view"></div>
+      <header class="op-top">
+        <div class="op-brand">
+          <i data-i="layers-3"></i
+          ><span>永联央厨<small>异常处置沙盘</small></span>
+        </div>
+        <div class="op-tools">
+          <span class="op-mock"><b></b>模拟演示</span
+          ><button id="op-audio" aria-pressed="false">
+            <i data-i="volume-2"></i><span>音效关</span></button
+          ><button id="op-menu" hidden><i data-i="pause"></i>暂停</button>
+        </div>
+      </header>
+      <section class="op-cover-info">
+        <div class="op-location">
+          <i data-i="map-pin"></i> 张家港 · 永联中央厨房
+        </div>
+        <h1>午餐保供<br /><em>行动</em></h1>
+        <p id="op-premise"></p>
+        <button class="op-brief-link" id="op-brief-open">
+          <i data-i="audio-lines"></i>口述或输入任务
+        </button>
+        <a class="op-brief-link op-show-link" href="./line.html">5D 产线与接单决策 ↗</a>
+        <a class="op-brief-link op-show-link" href="./floor.html">三维交接现场 ↗</a>
+        <a class="op-brief-link op-show-link" href="./show.html">午餐铃响之前 · 互动剧场 ↗</a>
+        <a class="op-brief-link op-lab-link" href="./lab.html">更多备选赛题 ↗</a>
+        <div class="op-cover-actions">
+          <button class="field-primary" id="op-start">
+            开始行动 <i data-i="arrow-right"></i></button
+          ><button class="field-secondary" data-desk>
+            <i data-i="panels-top-left"></i>调度工作台
+          </button>
+        </div>
+        <p id="op-error" role="alert" hidden></p>
+      </section>
+      <footer class="op-cover-foot">
+        <div><span>午餐截止</span><b id="cover-limit"></b></div>
+        <div><span>追溯批次</span><b id="cover-batch"></b></div>
+        <div><span>关联餐份</span><b id="cover-total"></b></div>
+        <small>12.16—18　AI 入企黑客松 · 永联实业专场</small>
+      </footer>
+      <div class="field-hud" hidden>
+        <div class="field-objective">
+          <span id="op-phase-label"></span>
+          <h2 id="op-objective"></h2>
+          <div id="op-dots"></div>
+        </div>
+        <div class="field-bearing" aria-hidden="true">
+          <span id="op-heading"></span>
+          <div></div>
+        </div>
+        <div class="field-map">
+          <canvas
+            id="op-map"
+            width="360"
+            height="210"
+            aria-label="园区位置示意"
+          ></canvas
+          ><span><b></b>园区示意 <time id="op-clock"></time></span>
+        </div>
+        <button id="op-waypoint" aria-label="前往目标点">
+          <i></i><span></span>
+        </button>
+        <i class="scan-reticle" aria-hidden="true"></i>
+        <div class="field-radio">
+          <small
+            ><i data-i="audio-lines"></i><b id="op-channel">调度席</b></small
+          >
+          <p id="op-radio" aria-live="polite"></p>
+        </div>
+        <div class="field-actionbar">
+          <span class="field-keys"><kbd>WASD</kbd>移动　拖动环视</span
+          ><button id="op-interact" class="field-primary">
+            <kbd>E</kbd><span>查验单据</span>
+          </button>
+        </div>
+        <div id="op-joystick" aria-label="触屏移动"><i></i></div>
+        <div id="op-ride-controls" hidden>
+          <button id="op-camera">切换车头视角</button>
+          <div id="op-ride-stops"></div>
+        </div>
+        <div id="op-transition"></div>
+      </div>
+      <section id="op-panel" hidden></section>
+      <section id="op-brief" hidden>
+        <div>
+          <small>现场调度</small>
+          <h2>接收任务指令</h2>
+          <p>输入评委的问题，或点击麦克风听写。执行研判后进入对应批次现场。</p>
+          <div id="op-command-slot"></div>
+          <button class="field-secondary" id="op-brief-back">返回封面</button>
+        </div>
+      </section>
+      <section id="op-paused" hidden>
+        <div>
+          <small>模拟时钟已冻结</small>
+          <h2>行动暂停</h2>
+          <button class="field-primary" id="op-resume">
+            继续行动 <i data-i="play"></i></button
+          ><button class="field-secondary" id="op-restart">
+            <i data-i="rotate-ccw"></i>重新开始</button
+          ><button class="field-secondary" data-desk>回到调度工作台</button>
+        </div>
+      </section>
+    </dialog>
+    <dialog id="dialog">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button id="close" class="icon-btn" aria-label="关闭">
+          <i data-i="x"></i>
+        </button>
+      </div>
+      <div id="dialog-body"></div>
+    </dialog>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>

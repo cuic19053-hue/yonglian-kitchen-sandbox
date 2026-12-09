@@ -1,0 +1,79 @@
+{
+  "width": 26,
+  "depth": 15,
+  "nodes": {
+    "cold": {
+      "name": "冷藏库",
+      "role": "cold",
+      "position": [-8.9, -3.4],
+      "anchor": 3.35
+    },
+    "prep": {
+      "name": "热厨分装区",
+      "role": "prep",
+      "position": [-3.4, -3.4],
+      "anchor": 4.3
+    },
+    "dock": {
+      "name": "出库月台",
+      "role": "dock",
+      "position": [2.45, -2.6],
+      "anchor": 3.5
+    },
+    "school": {
+      "name": "学校 A",
+      "role": "school",
+      "position": [9.2, -4.6],
+      "anchor": 4.33
+    },
+    "hall": {
+      "name": "园区食堂",
+      "role": "hall",
+      "position": [9.5, 4.6],
+      "anchor": 2.85
+    },
+    "station": {
+      "name": "社区餐站",
+      "role": "station",
+      "position": [-8.6, 4.75],
+      "anchor": 2.2
+    },
+    "reserve": {
+      "name": "备用配餐点",
+      "role": "reserve",
+      "position": [1.85, 5.46],
+      "anchor": 2.3
+    }
+  },
+  "roads": {
+    "dock": [2.45, 1.2],
+    "school": [7.35, -2.0],
+    "hall": [8.7, 2.85],
+    "station": [-5.7, 2.85],
+    "reserve": [1.8, 3.27]
+  },
+  "roadZ": 2.25,
+  "labels": {
+    "cold": "原料冷藏",
+    "prep": "热厨分装",
+    "dock": "装车复核",
+    "reserve": "补供备货"
+  },
+  "inspection": {
+    "walkways": [
+      [-12.1, 12.05, -0.12, 3.53],
+      [5.85, 8.6, -2.73, 0.3]
+    ],
+    "junction": [6.35, 0.27],
+    "spawn": [-5.85, 0.4],
+    "stops": {
+      "cold": [-8.6, 0.24],
+      "prep": [-3.55, 0.24],
+      "dock": [2.5, 0.24],
+      "school": [7.55, -2.44],
+      "hall": [9.4, 3.09],
+      "station": [-8.45, 3.2],
+      "reserve": [1.85, 3.23]
+    }
+  }
+}
