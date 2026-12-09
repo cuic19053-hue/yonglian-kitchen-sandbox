@@ -1263,3 +1263,23 @@ dialog .primary {
   .handover-counts div { flex: 1; justify-content: center; }
   #file-route { gap: 4px 8px; padding: 5px 9px; }
 }
+
+.handover-links { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 9px; }
+#open-shift { color:#edffc5; font-size:12px; font-weight:650; padding:2px 0; text-decoration:underline; text-underline-offset:3px; }
+#shift-sheet { width:min(660px,calc(100vw - 24px)); max-height:88dvh; overflow:auto; }
+#shift-sheet header, #shift-sheet footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#shift-origin { color:var(--muted); overflow-wrap:anywhere; }
+#shift-sheet h2 { margin:3px 0; }
+#shift-sheet header button, #shift-sheet footer button { background:#e4eddf; color:#193e34; padding:8px 12px; border-radius:5px; }
+#shift-summary { margin:14px 0; padding:10px 12px; border-radius:5px; background:#193e34; color:white; font-weight:650; }
+#shift-lines section { margin:18px 0; }
+#shift-lines h3 { color:#22583e; }
+#shift-lines section[data-status="需复核"] h3 { color:#8c4b19; }
+#shift-lines button { width:100%; text-align:left; display:grid; gap:4px; padding:9px 22px 9px 0; border-bottom:1px solid #d4dfd3; position:relative; overflow-wrap:anywhere; }
+#shift-lines button::after { content:"›"; position:absolute; right:4px; top:12px; color:#55755e; }
+#shift-lines button:hover { background:#edf4e9; }
+#shift-lines small { white-space:pre-line; line-height:1.5; color:#435b4d; }
+#shift-message { font-size:12px; }
+#shift-text { width:100%; min-height:90px; margin-top:8px; }
+
+#shift-sheet header form { flex:none; white-space:nowrap; }

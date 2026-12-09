@@ -6,6 +6,7 @@ import {
   productName,
 } from "./rice-file-flow.js";
 import { downloadRows } from "./rice-csv.js";
+import { openShiftSheet } from "./rice-shift.js";
 import { createRiceQueue } from "./rice-queue.js";
 import { handoverRows } from "./rice-handover.js";
 
@@ -346,6 +347,7 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     const i = nextPending();
     if (i >= 0) selectLine(i);
   };
+  $("open-shift").onclick = () => openShiftSheet(report, progress, origin, reviewNotes, selectLine);
   $("file-export").onclick = () => exportHandover(report, origin);
   $("file-confirm").onclick = (event) => {
     if (!report || line().blocked || event.detail > 1) return;

@@ -203,3 +203,24 @@ test("a pre-queue snapshot restores its live stage and accepts its first review 
   assert.equal(rows[0].已确认退回, "6");
   assert.equal(rows[4].复核备注, "旧记录接续复核");
 });
+
+test("shift handover groups every line, retains unresolved evidence and follows live confirmations", async t => {
+  const page = await open(t, 390, 844);
+  await page.locator("#open-shift").click();
+  assert.equal(await page.locator("#shift-summary").innerText(), "待处置 3 行 / 需复核 1 行 / 已完成 1 行");
+  const first = page.locator('#shift-lines [data-status="待处置"] button').first();
+  assert.match(await first.innerText(), /待退.*6 袋.*待补拣.*12 箱/s);
+  await page.locator('#shift-lines [data-status="需复核"] button').click();
+  await note(page, "交早班核查备货原件");
+  await page.locator("#open-shift").click();
+  assert.match(await page.locator('#shift-lines [data-status="需复核"]').innerText(), /交早班核查备货原件/);
+  await first.click();
+  await page.locator("#file-confirm").click();
+  await page.locator("#open-shift").click();
+  assert.match(await first.innerText(), /已退.*6 袋.*待补拣.*12 箱/s);
+  assert.doesNotMatch(await first.innerText(), /待退/);
+  await page.locator("#copy-shift").click();
+  await page.locator("#shift-message").filter({hasText:/复制/}).waitFor();
+  assert.match(await page.locator("#shift-text").inputValue(), /交早班核查备货原件/);
+  assert.ok(await page.locator("#shift-sheet").evaluate(el => el.scrollWidth <= el.clientWidth));
+});

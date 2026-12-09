@@ -41,7 +41,7 @@
       </header>
       <section id="file-context" aria-label="当前文件核对结果" hidden>
         <header class="handover-head">
-          <div class="handover-order"><b id="file-order-id"></b><span id="file-origin"></span></div>
+          <div class="handover-order"><b id="file-order-id"></b><div class="handover-links"><span id="file-origin"></span><button type="button" id="open-shift" aria-haspopup="dialog">整单交班 ↗</button></div></div>
           <dl class="handover-counts" aria-label="按交接状态定位" aria-live="polite">
             <div><dt><button type="button" data-queue-status="待处置" aria-controls="queue-lines" aria-describedby="count-pending">待处置</button></dt><dd id="count-pending">0</dd></div>
             <div><dt><button type="button" data-queue-status="已完成" aria-controls="queue-lines" aria-describedby="count-done">已完成</button></dt><dd id="count-done">0</dd></div>
@@ -226,6 +226,13 @@
       </div>
       <p role="status" class="workspace-note" data-workspace-status></p>
     </main>
+    <dialog id="shift-sheet" aria-labelledby="shift-title">
+      <header><div><small id="shift-origin"></small><h2 id="shift-title">整单交班</h2></div><form method="dialog"><button autofocus>关闭</button></form></header>
+      <p id="shift-summary"></p>
+      <div id="shift-lines"></div>
+      <footer><button id="copy-shift" type="button">复制交班摘要</button><span id="shift-message" role="status"></span></footer>
+      <textarea id="shift-text" aria-label="可复制的交班摘要" readonly hidden></textarea>
+    </dialog>
     <dialog id="review-editor" aria-labelledby="review-editor-title">
       <form id="review-form">
         <div class="dialog-title"><h2 id="review-editor-title">登记复核备注</h2>
