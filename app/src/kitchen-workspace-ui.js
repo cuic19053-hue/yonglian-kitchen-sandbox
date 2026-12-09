@@ -1,5 +1,6 @@
 // The page owns its business state. This panel only coordinates user-visible
 // loading, saving and version selection with the shared workspace client.
+import { historyList } from "./workspace-history.js";
 import { openWorkspace } from "./workspace-store.js";
 
 export function createWorkspacePanel(area, host, snapshot, restore) {
@@ -9,6 +10,7 @@ export function createWorkspacePanel(area, host, snapshot, restore) {
     <button type="button" data-history>查看历史</button>
     <select aria-label="历史版本" hidden></select>
     <button type="button" data-open hidden>打开版本</button>
+    <span role="status" data-history-message></span>
     <span role="status" data-workspace-status></span>`;
   host.append(controls);
   const select = controls.querySelector("select");
@@ -45,21 +47,13 @@ export function createWorkspacePanel(area, host, snapshot, restore) {
       wait.close();
     }
   }
-  history.onclick = async () => {
-    history.disabled = open.disabled = true;
-    try {
-      await write;
-      const versions = await store.history();
-      select.replaceChildren(...versions.map(({ revision, at, label }) =>
-        new Option([label || "工作记录", new Date(at).toLocaleString("zh-CN")].join(" · "), revision),
-      ));
-      select.hidden = open.hidden = !versions.length;
-      if (!versions.length) status("暂无历史版本");
-    } catch {
-      status("无法读取历史版本，可继续当前演示");
-    } finally {
-      history.disabled = open.disabled = false;
-    }
+  const versions = historyList({
+    host: controls, select, open, message: controls.querySelector("[data-history-message]"),
+    read: async options => { await write; return store.history(options); },
+  });
+  history.onclick = () => {
+    select.hidden = open.hidden = false;
+    return versions.show();
   };
   open.onclick = () => load(Number(select.value));
   return {

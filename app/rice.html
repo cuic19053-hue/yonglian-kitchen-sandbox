@@ -42,10 +42,10 @@
       <section id="file-context" aria-label="当前文件核对结果" hidden>
         <header class="handover-head">
           <div class="handover-order"><b id="file-order-id"></b><span id="file-origin"></span></div>
-          <dl class="handover-counts" aria-label="实际交接进度" aria-live="polite">
-            <div><dt>待处置</dt><dd id="count-pending">0</dd></div>
-            <div><dt>已完成</dt><dd id="count-done">0</dd></div>
-            <div><dt>需复核</dt><dd id="count-review">0</dd></div>
+          <dl class="handover-counts" aria-label="按交接状态定位" aria-live="polite">
+            <div><dt><button type="button" data-queue-status="待处置" aria-controls="queue-lines" aria-describedby="count-pending">待处置</button></dt><dd id="count-pending">0</dd></div>
+            <div><dt><button type="button" data-queue-status="已完成" aria-controls="queue-lines" aria-describedby="count-done">已完成</button></dt><dd id="count-done">0</dd></div>
+            <div><dt><button type="button" data-queue-status="需复核" aria-controls="queue-lines" aria-describedby="count-review">需复核</button></dt><dd id="count-review">0</dd></div>
           </dl>
           <button id="file-export" class="subtle">交接清单 CSV</button>
         </header>
@@ -53,6 +53,7 @@
           <label>当前作业行 <select id="file-line"></select></label>
           <button id="exit-file" class="subtle">返回手动演示</button>
         </div>
+        <div id="queue-lines" role="group" aria-label="同状态作业行"></div>
         <details id="handover-review" hidden><summary></summary><ul></ul></details>
       </section>
       <div class="layout">
@@ -75,6 +76,7 @@
               </button>
             </div>
           </div>
+          <div id="file-route" hidden><span>5D 货位</span><strong></strong><b></b></div>
           <div class="scene-frame">
             <div id="rice-world"></div>
             <div class="scene-overlay">
@@ -98,6 +100,16 @@
               ><b id="metric-value"></b>
             </div>
           </div>
+        </section>
+        <section id="review-dossier" aria-labelledby="review-heading" hidden>
+          <header class="order-header"><div class="section-title">
+            <i data-i="files"></i><h2 id="review-heading">复核凭证</h2>
+          </div><span id="review-line"></span></header>
+          <table class="proof-table" aria-label="复核凭证原行对照">
+            <colgroup><col class="proof-origin"><col><col class="proof-amount"></colgroup>
+            <thead><tr><th scope="col">凭证与原行</th><th scope="col">商品与规格</th><th scope="col">原行数量</th></tr></thead>
+            <tbody id="review-sources"></tbody>
+          </table>
         </section>
         <aside
           id="work-order"
@@ -173,6 +185,7 @@
               <h3 id="file-title"></h3>
               <p id="file-detail"></p>
             </div>
+            <div id="review-record" hidden><strong>复核备注</strong><p></p></div>
             <div class="order-versions" id="file-versions"></div>
             <div id="file-evidence" class="evidence" aria-live="polite"></div>
             <p class="file-note">
@@ -184,6 +197,7 @@
               ><i data-i="clipboard-list"></i>查看作业单</a
             >
             <button id="file-confirm" class="primary"></button>
+            <button id="edit-review-note" class="primary" hidden>登记复核备注</button>
             <button id="file-next" class="subtle" hidden>下一待处置行</button>
             <button id="file-review" class="subtle" hidden>查看三表明细</button>
           </div>
@@ -212,6 +226,18 @@
       </div>
       <p role="status" class="workspace-note" data-workspace-status></p>
     </main>
+    <dialog id="review-editor" aria-labelledby="review-editor-title">
+      <form id="review-form">
+        <div class="dialog-title"><h2 id="review-editor-title">登记复核备注</h2>
+          <button type="button" id="cancel-note" aria-label="关闭备注窗口" data-i="x"></button>
+        </div>
+        <p id="note-context"></p>
+        <label for="note-text">复核备注</label>
+        <textarea id="note-text" rows="3" maxlength="300" required placeholder="记录已核对的凭证或下一步跟进事项"></textarea>
+        <p>保存后，本行继续列为需复核。</p>
+        <button class="primary" type="submit">保存备注</button>
+      </form>
+    </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <form id="settings-form">
         <div class="dialog-title">

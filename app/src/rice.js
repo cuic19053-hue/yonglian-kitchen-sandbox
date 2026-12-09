@@ -341,6 +341,11 @@ function switchMode(fileMode) {
   for (const id of ["work-order", "configure", "source"])
     $(id).hidden = fileMode;
   $("file-context").hidden = !fileMode;
+  $("file-route").hidden = !fileMode;
+  if (!fileMode) {
+    $("review-dossier").hidden = true;
+    delete $("rice-world").dataset.actionZone;
+  }
   $("file-order").hidden = !fileMode;
   document.querySelector("h1").textContent = fileMode
     ? "学校改单仓库交接"
@@ -388,7 +393,7 @@ importer = createRiceImport({
   onChange: changed,
   onHandover: (report, label) => fileView.exportHandover(report, label, importer.snapshot()?.slots ?? null),
   onApply(result, label) {
-    if (result.blocked || !result.lines.some((line) => !line.blocked)) return;
+    if (result.blocked || !result.lines.length) return;
     switchMode(true);
     setView("overview");
     fileView.apply(result, label, importer.snapshot()?.slots ?? null);

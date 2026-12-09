@@ -6,7 +6,8 @@ import {
   productName,
 } from "./rice-file-flow.js";
 import { downloadRows } from "./rice-csv.js";
-import { handoverLine, handoverRows } from "./rice-handover.js";
+import { createRiceQueue } from "./rice-queue.js";
+import { handoverRows } from "./rice-handover.js";
 
 const $ = (id) => document.getElementById(id);
 const fileNodes = ["原版订单", "备货记录", "新版核对", "退库复核", "处置复核"];
@@ -140,10 +141,16 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     fingerprint = "",
     origin = "";
   let applied = null;
+  let reviewNotes = new Map();
+  const renderQueue = createRiceQueue(selectLine);
   const line = () => report.lines[lineIndex];
+  // Older snapshots predate the display-only evidence rows. Source file references still identify the inputs.
+  function handoverKey(data, label, inputs) {
+    return JSON.stringify([data, label, inputs], (key, value) => key === "evidence" ? undefined : value);
+  }
   function exportHandover(data, label, inputs) {
-    const stages = data === report || JSON.stringify([data, label, inputs]) === fingerprint ? progress : [];
-    downloadRows(handoverRows(data, stages, label), "仓库交接清单.csv");
+    const matches = data === report || handoverKey(data, label, inputs) === fingerprint;
+    downloadRows(handoverRows(data, matches ? progress : [], label, matches ? reviewNotes : undefined), "仓库交接清单.csv");
   }
 
   function nextPending() {
@@ -155,20 +162,7 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
   }
 
   function updateQueue() {
-    const counts = { "待处置": 0, "已完成": 0, "需复核": 0 };
-    const options = report.lines.map((row, i) => {
-      const { status } = handoverLine(row, progress[i]);
-      counts[status]++;
-      const item = row.after || row.before;
-      const option = element("option", status + " · 行 " + row.id + (item ? " · " + productName(item) : ""));
-      option.value = i;
-      option.disabled = row.blocked;
-      return option;
-    });
-    $("file-line").replaceChildren(...options);
-    $("count-pending").textContent = counts["待处置"];
-    $("count-done").textContent = counts["已完成"];
-    $("count-review").textContent = counts["需复核"];
+    renderQueue(report.lines, progress, lineIndex, reviewNotes);
   }
 
   function showReviewRows() {
@@ -185,20 +179,66 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
   function selectLine(i) {
     lineIndex = i;
     viewed = progress[i];
+    updateQueue();
     zone = "dock";
     draw();
     onChange("切换交接行 · " + line().id);
   }
 
+  function drawReview(row) {
+    $("review-line").textContent = "行 " + row.id;
+    const entries = [];
+    // Older saved handovers contain source references but may lack individual product details.
+    for (const [side, title] of [["before", "原版订单"], ["after", "新版订单"], ["prep", "备货记录"]]) {
+      const known = side === "prep" ? row.picks : [row[side]].filter(Boolean);
+      const records = row.evidence?.[side] ?? (row.sources?.[side] ?? known.map(item => item.source)).map(source =>
+        known.find(item => item.source === source) || { source });
+      for (const item of records.length ? records : [{ source: "无对应行" }]) {
+        const tr = document.createElement("tr");
+        const originCell = document.createElement("td");
+        originCell.append(element("strong", [title, item.ticket].filter(Boolean).join(" · ")), element("small", item.source));
+        const productCell = document.createElement("td");
+        productCell.append(element("strong", item.name || "—"), element("small", [item.sku, item.spec].filter(Boolean).join(" · ")));
+        const quantity = item.quantity == null ? "—" : [item.quantity, item.unit].filter(v => v != null && v !== "").join(" ");
+        tr.append(originCell, productCell, element("td", quantity));
+        entries.push(tr);
+      }
+    }
+    $("review-sources").replaceChildren(...entries);
+    $("file-role").textContent = "行 " + row.id + " · 凭证复核";
+    $("file-tag").textContent = "需复核";
+    $("file-tag").dataset.tone = "amber";
+    $("file-title").textContent = "核对原始单据";
+    $("file-detail").textContent = row.issues.join(" / ");
+    $("review-record").querySelector("p").textContent = reviewNotes.get(row.id) || "尚未登记";
+    $("edit-review-note").textContent = reviewNotes.has(row.id) ? "编辑复核备注" : "登记复核备注";
+    $("file-confirm").hidden = true;
+    $("file-review").hidden = true;
+  }
+
   function draw() {
     const row = line(),
       live = progress[lineIndex];
+    const layout = document.querySelector(".layout");
+    layout.dataset.review = String(row.blocked);
+    $("review-dossier").hidden = !row.blocked;
+    $("review-record").hidden = !row.blocked;
+    $("edit-review-note").hidden = !row.blocked;
+    $("file-next").hidden = nextPending() < 0;
+    if (row.blocked) return drawReview(row);
     const snap = fileSnapshot(row, viewed);
     const history = viewed < live;
+    const next = nextFileStage(row, live);
     const [tag, title, detail] = task(row, viewed);
     $("file-role").textContent = "行 " + row.id + " · " + (history ? "历史节点" : "仓库作业");
     $("file-tag").textContent = history ? "回看 · " + tag : tag;
     $("file-tag").dataset.tone = snap.conflict ? "amber" : "green";
+    const returning = !history && next === 3;
+    const picking = !history && next === 4 && !onlyDeadline(row) && row.toPick > 0;
+    const route = $("file-route");
+    route.querySelector("strong").textContent = returning ? "复核待退 → 退回货位" : picking ? "待拣货位 → 待发区" : "待发区";
+    route.querySelector("b").textContent = history ? "回看 · " + fileNodes[viewed] : (returning || picking) ? title : tag;
+    $("rice-world").dataset.actionZone = returning ? "old" : picking ? "new" : "dock";
     $("file-title").textContent = title;
     $("file-detail").textContent = detail;
     if (
@@ -242,10 +282,8 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
       (history ? "回看 · " : "") + snap.product.status;
     $("scene-clock").textContent = viewed < 3 ? "单据" : "推演";
     document.querySelector(".layout").dataset.hold = String(snap.conflict);
-    const next = nextFileStage(row, live);
     const confirm = $("file-confirm");
     confirm.hidden = !history && next === null;
-    $("file-next").hidden = nextPending() < 0;
     $("file-review").hidden = !confirm.hidden || !$("file-next").hidden;
     if (!confirm.hidden) {
       const label = history
@@ -276,14 +314,41 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     $("scrub").style.setProperty("--progress", viewed * 25 + "%");
     world.setState({ ...snap, selected: zone });
   }
-  $("file-line").onchange = () => selectLine(Number($("file-line").value));
+  $("edit-review-note").onclick = () => {
+    const row = line();
+    if (!row.blocked) return;
+    $("review-editor-title").textContent = $("edit-review-note").textContent;
+    $("note-context").textContent = "订单 " + report.orderId + " · 行 " + row.id + " · " + row.issues.join(" / ");
+    $("note-text").value = reviewNotes.get(row.id) || "";
+    $("note-text").setCustomValidity("");
+    $("review-editor").showModal();
+    $("note-text").focus();
+  };
+  $("cancel-note").onclick = () => $("review-editor").close();
+  $("note-text").oninput = () => $("note-text").setCustomValidity("");
+  $("review-form").onsubmit = event => {
+    event.preventDefault();
+    if (!report || !line().blocked || !$("review-editor").open) return;
+    const note = $("note-text").value.trim();
+    if (!note) {
+      $("note-text").setCustomValidity("请填写复核备注");
+      $("note-text").reportValidity();
+      return;
+    }
+    reviewNotes.set(line().id, note);
+    $("review-editor").close();
+    drawReview(line());
+    updateQueue();
+    $("announce").textContent = "行 " + line().id + " 已登记备注，仍需复核";
+    onChange("登记复核备注 · " + report.orderId + " · 行 " + line().id);
+  };
   $("file-next").onclick = () => {
     const i = nextPending();
     if (i >= 0) selectLine(i);
   };
   $("file-export").onclick = () => exportHandover(report, origin);
   $("file-confirm").onclick = (event) => {
-    if (!report || event.detail > 1) return;
+    if (!report || line().blocked || event.detail > 1) return;
     const live = progress[lineIndex];
     if (viewed === live) {
       progress[lineIndex] = nextFileStage(line(), live) ?? live;
@@ -304,18 +369,20 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     },
     exportHandover,
     snapshot() {
-      return applied && { ...applied, active: Boolean(report), progress: [...progress], lineIndex, viewed, zone };
+      return applied && { ...applied, active: Boolean(report), progress: [...progress], reviewNotes: Object.fromEntries(reviewNotes), lineIndex, viewed, zone };
     },
     apply(result, label, inputs, saved) {
-      if (result.blocked || !result.lines.some(row => !row.blocked)) return;
-      const key = JSON.stringify([result, label, inputs]);
+      if (result.blocked || !result.lines.length) return;
+      const key = handoverKey(result, label, inputs);
       if (saved) {
+        reviewNotes = new Map(Object.entries(saved.reviewNotes || {}));
         progress = [...saved.progress];
         lineIndex = saved.lineIndex;
       } else if (key !== fingerprint) {
+        reviewNotes = new Map();
         progress = result.lines.map(() => 2);
         lineIndex = result.lines.findIndex(row => nextFileStage(row, 2) !== null);
-        if (lineIndex < 0) lineIndex = result.lines.findIndex(row => !row.blocked);
+        if (lineIndex < 0) lineIndex = Math.max(0, result.lines.findIndex(row => !row.blocked));
       }
       report = result;
       origin = label;
@@ -331,18 +398,22 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
       if (saved?.active === false) report = null;
     },
     clear(forget = false) {
+      if ($("review-editor").open) $("review-editor").close();
       report = null;
+      $("review-dossier").hidden = true;
       if (forget || !applied?.inputs) {
         applied = null;
         fingerprint = "";
       }
     },
     selectZone(value) {
+      if (line().blocked) return;
       zone = value;
       draw();
       onChange("查看交接货位");
     },
     goTo(stage) {
+      if (line().blocked) return;
       let target = Math.min(progress[lineIndex], stage);
       if (target === 3 && !line().toReturn)
         target = viewed < target && progress[lineIndex] === 4 ? 4 : 2;

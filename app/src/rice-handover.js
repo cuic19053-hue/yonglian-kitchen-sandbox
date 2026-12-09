@@ -22,7 +22,7 @@ export function handoverLine(line, live = 2, blocked = false) {
   };
 }
 
-export function handoverRows(report, progress, origin) {
+export function handoverRows(report, progress, origin, reviewNotes = new Map()) {
   // An unreadable header can leave issues but no addressable order lines.
   const lines = report.lines.length ? report.lines : [{ id: "", blocked: true, issues: [], picks: [] }];
   return lines.map((line, i) => {
@@ -41,6 +41,7 @@ export function handoverRows(report, progress, origin) {
       备货来源: line.sources?.prep.join(" / ") || "",
       原订单文件: report.files.before, 新订单文件: report.files.after, 备货文件: report.files.prep,
       关联备货单: line.picks.map(p => p.ticket + " · " + p.source).join(" / "),
+      复核备注: state.status === "需复核" ? reviewNotes.get(line.id) || "" : "",
     };
   });
 }

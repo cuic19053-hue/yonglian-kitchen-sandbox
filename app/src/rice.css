@@ -1145,4 +1145,121 @@ dialog .primary {
 
 .workspace-note { color: #465f54; font-size: 13px; }
 .workspace-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.workspace-controls [data-history-message]:empty { display: none; }
 .workspace-controls select { max-width: 100%; }
+.version-search { box-sizing: border-box; min-width: 0; max-width: 100%; width: min(17rem, 100%); padding: 7px 10px; border-radius: 5px; border: 1px solid #82988c; background: #fff; color: #152d27; font: inherit; }
+.version-search:focus-visible { outline: 2px solid #32836b; outline-offset: 2px; }
+
+.handover-counts { gap: 5px; }
+.handover-counts div {
+  position: relative;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid #698478;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.handover-counts div:has([aria-pressed="true"]) {
+  background: #e7efce;
+  border-color: #e7efce;
+}
+.handover-counts div:has([aria-pressed="true"]) :is(dt, dd) { color: #193d32; }
+.handover-counts div:has([aria-pressed="true"]) dd[id] { color: #193d32; }
+.handover-counts div:has(:disabled) { opacity: .65; }
+.handover-counts button { padding: 0; }
+.handover-counts button::after { content: ""; position: absolute; inset: 0; }
+.handover-counts dd { font-size: 18px; }
+#queue-lines {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 12px;
+  background: #f4f7ef;
+  border-top: 1px solid #cdd8c9;
+}
+#queue-lines button {
+  display: grid;
+  flex: 0 0 auto;
+  max-width: 80%;
+  gap: 2px;
+  text-align: left;
+  padding: 5px 12px;
+  border: 1px solid #c6d2c5;
+  border-radius: 5px;
+  background: white;
+  color: #294b3e;
+}
+#queue-lines strong, #queue-lines span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#queue-lines strong { font-size: 13px; }
+#queue-lines span { color: #506558; font-size: 11px; }
+#queue-lines [aria-pressed="true"] { border-color: #367456; background: #e9f2dd; box-shadow: inset 3px 0 #367456; }
+#file-route {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 7px 14px;
+  background: #dfe9ce;
+  color: #1d4131;
+  font-size: 13px;
+}
+#file-route span { color: #455f4d; font-size: 11px; }
+#file-route b { margin-left: auto; }
+#rice-world[data-action-zone="old"] [data-zone="old"],
+#rice-world[data-action-zone="new"] [data-zone="new"],
+#rice-world[data-action-zone="dock"] [data-zone="dock"] {
+  outline: 2px solid #f7c464;
+  outline-offset: 2px;
+}
+#file-context:not([hidden]) + .layout[data-review="true"] :is(.scene-card, .timeline, #file-versions, #file-evidence, .file-note) {
+  display: none;
+}
+#review-dossier {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+#review-line { color: var(--muted); font-size: 13px; }
+.proof-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: 14px; }
+.proof-origin { width: 48%; }
+.proof-amount { width: 19%; }
+.proof-table th, .proof-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.proof-table th { color: var(--muted); font-size: 12px; font-weight: 600; background: #f4f7f2; }
+.proof-table th:last-child, .proof-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.proof-table td:last-child { font-weight: 700; }
+.proof-table strong, .proof-table small { display: block; }
+.proof-table small { margin-top: 3px; font-size: 12px; color: #4d5d54; }
+.proof-table tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 540px) { .proof-table th, .proof-table td { padding: 8px 6px; } }
+#review-record {
+  order: 3;
+  padding: 12px;
+  border-left: 3px solid #b78334;
+  background: #faf5e9;
+  font-size: 13px;
+}
+#review-record p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#note-context, #file-detail { overflow-wrap: anywhere; }
+#note-text {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #aebfb4;
+  border-radius: 6px;
+  color: var(--ink);
+  resize: vertical;
+  font: inherit;
+}
+#edit-review-note { flex: 1; justify-content: center; }
+@media (min-width: 761px) and (max-height: 800px) {
+  #review-record { margin: 0 16px 16px; }
+}
+@media (max-width: 760px) {
+  .handover-counts div { flex: 1; justify-content: center; }
+  #file-route { gap: 4px 8px; padding: 5px 9px; }
+}

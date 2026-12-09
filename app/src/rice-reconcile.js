@@ -423,6 +423,14 @@ export function reconcileFiles({ before, after, prep } = {}) {
         else Object.assign(line, { keep, toReturn, toPick, blocked: false });
       }
     }
+    if (line.blocked) {
+      // Keep each disputed entry independent. These quantities are evidence only.
+      line.evidence = {};
+      for (const [side, sheet] of [["before", original], ["after", amended], ["prep", inventory]]) {
+        line.evidence[side] = (sheet.groups.get(id) ?? []).map(({ source, ticket, sku, name, spec, quantity, unit }) =>
+          ({ source, ticket, sku, name, spec, quantity, unit }));
+      }
+    }
     lines.push(line);
   }
   return {

@@ -246,6 +246,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     </div>
     <footer class="ri-footer">
       <button class="ri-secondary" type="button">返回手动演示</button>
+      <button class="ri-open-review ri-secondary" type="button" hidden>打开复核队列</button>
       <button class="ri-apply" type="button" disabled>载入 5D 仓库</button>
     </footer>`;
   document.body.append(dialog);
@@ -293,6 +294,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     result = null;
     const apply = find(".ri-apply");
     apply.disabled = true;
+    find(".ri-open-review").hidden = true;
     const status = find(".ri-status");
     const detail = find(".ri-detail");
     detail.replaceChildren();
@@ -406,6 +408,9 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
       });
     }
     exportButton.disabled = !exportRows.length;
+    if (!blocked && checked.lines.length && !verifiedLines.length) {
+      find(".ri-open-review").hidden = false;
+    }
     if (verifiedLines.length) {
       result = checked;
       apply.disabled = false;
@@ -524,6 +529,11 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     dialog.close();
     onExit();
   });
+  find(".ri-open-review").onclick = () => {
+    if (!draftReport || draftReport.blocked || !dialog.open) return;
+    dialog.close();
+    onApply(draftReport, sourceLabel());
+  };
   find(".ri-apply").addEventListener("click", () => {
     if (!result || !dialog.open) return;
     dialog.close();
