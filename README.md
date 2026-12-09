@@ -8,6 +8,8 @@
 
 学校改单案例打开后会载入两版学校订单和两张备货单。学校仍需 65 袋，品规有变，先核清已拣的 20 袋，再补拣新米。点击待发区或货位可查看原行，时间轴可回看处置前后的数量。支持用自己的 CSV 或 XLSX 替换示例，也可试只改交期和缺少新版的情况。
 
+打开[多行仓库交接示例](rice.html?case=multi-line)可接手一张五行订单。先退回 6 袋籼米，再补拣 12 箱粳米，点「下一待处置行」继续核交期或退余量。交接清单记录当前已确认的动作、剩余待办和需复核的凭证，支持中途导出。
+
 在 [app/](app/README.md) 目录执行 `npm ci`、`npm test`、`npm run pages:stage`、`npm start`，再打开[本机仓库演示](http://127.0.0.1:4186/rice.html?case=school-change)。服务启动后可用 `npm run test:rice` 复测学校改单。
 
 此仓库托管 GitHub Pages 的静态演示文件。第三方素材与依赖许可见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。

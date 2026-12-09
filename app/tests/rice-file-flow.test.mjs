@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileSnapshot, nextFileStage } from "../src/rice-file-flow.js";
+import { handoverRows } from "../src/rice-handover.js";
 import { reconcileFiles } from "../src/rice-reconcile.js";
 
 function inputs(quantity = 65, name = "普通大米", due = "2026-12-15") {
@@ -61,4 +62,24 @@ test("swapped and duplicated exports cannot generate warehouse work", () => {
   assert.ok(
     reconcileFiles({ ...x, before: unversioned, after: unversioned }).blocked,
   );
+});
+
+test("handover exports retain original units and sources for removed, added and uncertain lines", () => {
+  const files = inputs();
+  files.after.rows[1][1] = "2";
+  files.after.rows[1][3] = "箱";
+  const report = reconcileFiles(files);
+  const [retired, added] = handoverRows(report, [3, 4], "本地文件");
+  assert.equal(retired.交接状态, "已完成");
+  assert.deepEqual([retired.原单位, retired.已确认退回, retired.已确认补拣], ["袋", 20, null]);
+  assert.deepEqual([added.新单位, added.已确认补拣, added.已确认退回], ["箱", 65, null]);
+  assert.equal(added.原单来源, "");
+  assert.equal(added.新单来源, "after 第2行");
+  assert.equal(retired.新单来源, "");
+  const missing = reconcileFiles({ prep: files.prep });
+  const [blocked] = handoverRows(missing, [4], "本地文件");
+  assert.equal(blocked.交接状态, "需复核");
+  assert.match(blocked.备货来源, /prep 第2行/);
+  assert.equal(blocked.已确认补拣, null);
+  assert.equal(blocked.已确认退回, null);
 });

@@ -86,7 +86,7 @@ function randomGenerator(seed) {
   };
 }
 
-function sackPrint(kind) {
+function sackPrint(kind, product = "") {
   const ink = INK[kind],
     old = kind === "old";
   return paint(512, 512, (c, w, h) => {
@@ -101,10 +101,10 @@ function sackPrint(kind) {
     ])
       c.fillRect(x, 0, width, h);
     riceMark(c, 125, 125, 1.14, ink);
-    label(c, "大 米", 162, 152, 67, ink, 900);
-    label(c, "学 校 食 堂 用 粮", 165, 180, 19, ink);
+    label(c, product ? product.split(" · ")[0] : "大 米", 162, 152, 67, ink, 900, 245);
+    label(c, product ? "学 校 订 单 备 货" : "学 校 食 堂 用 粮", 165, 180, 19, ink);
     c.fillRect(87, 214, 338, 5);
-    label(c, old ? "A 大米" : "普通大米", 106, 275, 43, ink, 800);
+    label(c, product || (old ? "A 大米" : "普通大米"), 106, 275, 43, ink, 800, 212);
     label(c, old ? "A / 01" : "B / 02", 323, 270, 22, ink);
     // Warp, weft and stitched end closures continue around the circumference.
     c.fillStyle = "rgba(94,72,39,.095)";
@@ -908,6 +908,62 @@ export function createRiceScene(host, { onSelect } = {}) {
     hold: outline(holdX, 1.88, 2.79, 2.82),
     dock: outline(dockX, 1.79, 3.58, 3.05),
   };
+  // These directions use the clear aisle between racks and pallets. They describe
+  // the next stock movement at the viewed node, including when replaying history.
+  function aisleArrow(fromX, fromZ, toX, toZ, color) {
+    const map = texture(paint(780, 472, (c, w, h) => {
+      c.scale(w / FLOOR_W, h / FLOOR_D);
+      c.translate(FLOOR_W / 2, FLOOR_D / 2);
+      const aisleZ = 0.05;
+      const signZ = Math.sign(toZ - aisleZ);
+      c.lineJoin = c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(fromX, fromZ);
+      c.lineTo(fromX, aisleZ);
+      c.lineTo(toX, aisleZ);
+      c.lineTo(toX, toZ - signZ * 0.12);
+      c.strokeStyle = "#263a30";
+      c.lineWidth = 0.23;
+      c.stroke();
+      c.strokeStyle = color;
+      c.lineWidth = 0.145;
+      c.stroke();
+      c.beginPath();
+      c.moveTo(toX, toZ);
+      c.lineTo(toX - 0.29, toZ - signZ * 0.42);
+      c.lineTo(toX + 0.29, toZ - signZ * 0.42);
+      c.closePath();
+      c.fillStyle = color;
+      c.strokeStyle = "#263a30";
+      c.lineWidth = 0.045;
+      c.stroke();
+      c.fill();
+      // Chevron at mid-aisle remains visible when a tall stack hides the endpoint.
+      const midX = (fromX + toX) / 2;
+      const backX = midX - Math.sign(toX - fromX) * 0.26;
+      c.beginPath();
+      c.moveTo(backX, aisleZ - 0.24);
+      c.lineTo(midX, aisleZ);
+      c.lineTo(backX, aisleZ + 0.24);
+      c.strokeStyle = "#263a30";
+      c.lineWidth = 0.14;
+      c.stroke();
+      c.strokeStyle = "#fff8da";
+      c.lineWidth = 0.07;
+      c.stroke();
+    }));
+    const material = mat(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+    const arrow = new THREE.Mesh(sheet, material);
+    arrow.rotation.x = -Math.PI / 2;
+    arrow.scale.set(FLOOR_W, FLOOR_D, 1);
+    arrow.position.y = 0.013;
+    arrow.renderOrder = 3;
+    arrow.visible = false;
+    root.add(arrow);
+    return arrow;
+  }
+  const returnArrow = aisleArrow(holdX - 0.68, 0.74, RACK_X.old + 0.68, -0.75, "#ffb03e");
+  const pickArrow = aisleArrow(RACK_X.new, -0.75, dockX + 0.23, 0.64, "#79e9bc");
   const slipMap = paint(656, 162, () => {});
   panel(slipMap, 4.38, 1.68, -3.215, 2.29, 0.57, "dock");
   const lamp = new THREE.Mesh(
@@ -949,6 +1005,12 @@ export function createRiceScene(host, { onSelect } = {}) {
   const statuses = ["原单待拣", "原米备货", "改单复核", "旧货核清", "新米备齐"];
   function updateSignals(s) {
     const held = s.heldOld > 0;
+    returnArrow.visible = held;
+    pickArrow.visible = !held && (s.stage === 2 || s.stage === 3) && s.needNew > 0;
+    const route = held
+      ? "。本节点待退库，从复核托盘到退回货位"
+      : pickArrow.visible ? "。本节点待补拣，从待拣货位到待发托盘" : "";
+    canvas.setAttribute("aria-label", "学校食材周转仓三维场景，可拖动旋转或选择货位" + route);
     holdTicket.visible = held;
     for (const [key, border] of Object.entries(borders)) {
       const alert =
@@ -1045,12 +1107,14 @@ export function createRiceScene(host, { onSelect } = {}) {
       const mesh = pools[kind].mesh;
       const changedPrint = kind === "new" && s.single !== previous?.single;
       if (renamed || changedPrint || unit !== previous?.[kind + "Unit"]) {
-        mesh.geometry = s.imported ? pack : bag;
+        const bagged = unit === "袋";
+        const printKind = s.single ? "old" : kind;
+        mesh.geometry = bagged ? bag : pack;
         replaceMap(
           mesh.material,
-          s.imported
-            ? packPrint(s.single ? "old" : kind, name, unit)
-            : sackPrint(kind),
+          bagged
+            ? sackPrint(printKind, s.imported ? name : "")
+            : packPrint(printKind, name, unit),
         );
       }
       const detail = kind === "old" ? "本单退回" : s.rackLabel || "本单待拣";

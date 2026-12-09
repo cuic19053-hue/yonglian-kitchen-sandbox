@@ -322,7 +322,7 @@ function switchMode(fileMode) {
   $("file-context").hidden = !fileMode;
   $("file-order").hidden = !fileMode;
   document.querySelector("h1").textContent = fileMode
-    ? "学校订单差异核对"
+    ? "学校改单仓库交接"
     : "学校大米改单";
   $("warehouse-title").textContent = fileMode ? "订单备货区" : "粮油仓";
   $("open-import").lastChild.textContent = fileMode
@@ -358,7 +358,8 @@ fileView = createFileView({
 });
 render();
 createRiceImport({
-  initialSample: new URLSearchParams(location.search).get("case") === "school-change" ? "change" : null,
+  initialSample: ({ "school-change": "change", "multi-line": "multi" })[new URLSearchParams(location.search).get("case")],
+  onHandover: (report, label) => fileView.exportHandover(report, label),
   onApply(result, label) {
     if (result.blocked || !result.lines.some((line) => !line.blocked)) return;
     switchMode(true);

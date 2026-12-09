@@ -374,6 +374,7 @@ export function reconcileFiles({ before, after, prep } = {}) {
   for (const id of new Set([
     ...original.groups.keys(),
     ...amended.groups.keys(),
+    ...inventory.groups.keys(),
   ])) {
     const local = [];
     const oldItem = itemFor(original.groups.get(id), local);
@@ -390,6 +391,11 @@ export function reconcileFiles({ before, after, prep } = {}) {
     );
     const line = {
       id,
+      sources: {
+        before: (original.groups.get(id) ?? []).map(r => r.source),
+        after: (amended.groups.get(id) ?? []).map(r => r.source),
+        prep: (inventory.groups.get(id) ?? []).map(r => r.source),
+      },
       before: oldItem,
       after: newItem,
       picks,
@@ -419,5 +425,9 @@ export function reconcileFiles({ before, after, prep } = {}) {
     }
     lines.push(line);
   }
-  return { orderId, lines, issues, blocked };
+  return {
+    orderId, lines, issues, blocked,
+    files: { before: before?.name || "", after: after?.name || "", prep: prep?.name || "" },
+    versions: { before: [...original.versions], after: [...amended.versions], prep: [...inventory.versions] },
+  };
 }

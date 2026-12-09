@@ -22,10 +22,10 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function openRice(t, { sample = false, mobile = false } = {}) {
+async function openRice(t, { sample = false, mobile = false, viewport = { width: 1365, height: 900 } } = {}) {
   const context = await browser.newContext(mobile
     ? { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true }
-    : { viewport: { width: 1365, height: 900 } });
+    : { viewport });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -96,18 +96,23 @@ async function upload(page, slot, name, rows) {
   assert.equal(await card.locator(".ri-filename").innerText(), name);
 }
 
-async function exportRow(page) {
+async function exportTable(page, selector, filename) {
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.locator(".ri-export").click(),
+    page.locator(selector).click(),
   ]);
-  assert.match(download.suggestedFilename(), /\.csv$/i);
+  assert.equal(download.suggestedFilename(), filename);
   const stream = await download.createReadStream();
   assert.ok(stream, "CSV download could not be opened");
   const parsed = Papa.parse((await buffer(stream)).toString("utf8"), { header: true, skipEmptyLines: true });
   assert.deepEqual(parsed.errors, []);
-  assert.equal(parsed.data.length, 1);
-  return parsed.data[0];
+  return parsed.data;
+}
+
+async function exportRow(page) {
+  const rows = await exportTable(page, ".ri-export", "学校改单核对清单.csv");
+  assert.equal(rows.length, 1);
+  return rows[0];
 }
 
 function assertPicks(row, filename, first, second, lastRow) {
@@ -243,6 +248,11 @@ test("missing, stale and ambiguous revisions export unresolved rows without any 
   }
   assert.match(await page.locator(".ri-status").innerText(), /还缺变更后订单/);
   const missing = await unresolved(/新订单/);
+  const [handover] = await exportTable(page, ".ri-handover", "仓库交接清单.csv");
+  assert.equal(handover.交接状态, "需复核");
+  assert.match(handover.需复核原因, /新订单/);
+  assert.equal(handover.新订单文件, "");
+  assert.deepEqual([handover.已确认退回, handover.已确认补拣, handover.待退回, handover.待补拣], ["", "", "", ""]);
   assert.equal(missing.新单来源, "");
   assert.equal(missing.原单来源, "原单.csv 第3行");
   await upload(page, "变更后订单", "旧版.csv", [orderHeader, orderRow(newRice, "V1")]);
@@ -250,3 +260,67 @@ test("missing, stale and ambiguous revisions export unresolved rows without any 
   await upload(page, "变更后订单", "重行.csv", [...afterRows, orderRow(oldRice, "V3")]);
   await unresolved(/订单行号重复.*重行\.csv 第2行.*重行\.csv 第3行/);
 });
+
+test("mobile warehouse handover follows live confirmations across rows and retains unresolved evidence", async t => {
+  const page = await openRice(t, { mobile: true });
+  await page.locator("#try-multi").tap();
+  const counts = page.locator(".handover-counts dd");
+  const exportLive = () => exportTable(page, "#file-export", "仓库交接清单.csv");
+  assert.deepEqual(await counts.allTextContents(), ["3", "1", "1"]);
+  await page.locator("#handover-review summary").tap();
+  assert.match(await page.locator("#handover-review li").innerText(), /第6行.*第7行.*重复/);
+  await page.locator("#handover-review summary").tap();
+
+  const [initial, date, surplus, kept, review] = await exportLive();
+  assert.deepEqual([initial.原单位, initial.待退回, initial.新单位, initial.待补拣], ["袋", "6", "箱", "12"]);
+  assert.deepEqual([date.待办事项, date.待补拣, date.原交期, date.新交期], ["确认新交期", "0", "2026-12-15", "2026-12-17"]);
+  assert.deepEqual([surplus.保留原货, surplus.待退回, kept.交接状态], ["5", "3", "已完成"]);
+  assert.deepEqual([review.交接状态, review.已确认补拣, review.待退回], ["需复核", "", ""]);
+  assert.match(review.备货来源, /第6行.*第7行/);
+  await page.locator("#file-confirm").tap();
+  await page.locator("#steps button").first().tap();
+  assert.equal(await page.locator("#file-role").innerText(), "行 10 · 历史节点");
+  const [partial] = await exportLive();
+  assert.deepEqual([partial.已确认退回, partial.待退回, partial.已确认补拣, partial.待补拣], ["6", "0", "0", "12"]);
+  await page.locator("#file-next").tap();
+  assert.equal(await page.locator("#file-confirm").innerText(), "确认新交期");
+  await page.locator("#file-confirm").tap();
+  await page.locator("#file-next").tap();
+  assert.equal(await page.locator("#file-confirm").innerText(), "确认退库 3 袋");
+  await page.locator("#file-confirm").tap();
+  assert.deepEqual(await counts.allTextContents(), ["1", "3", "1"]);
+  await page.locator("#file-next").tap();
+  assert.equal(await page.locator("#file-confirm").innerText(), "确认补拣 12 箱");
+  await page.locator("#file-confirm").tap();
+  assert.deepEqual(await counts.allTextContents(), ["0", "4", "1"]);
+  assert.ok(await page.locator("#file-next").isHidden());
+  await page.locator("#open-import").tap();
+  const final = await exportTable(page, ".ri-handover", "仓库交接清单.csv");
+  assert.deepEqual(final.map(row => row.已确认退回), ["6", "0", "3", "0", ""]);
+  assert.deepEqual(final.map(row => row.已确认补拣), ["12", "0", "0", "0", ""]);
+  const raw = await exportTable(page, ".ri-export", "学校改单核对清单.csv");
+  assert.equal(raw[0].本次改单待退, "6");
+  await page.locator(".ri-apply").tap();
+  assert.deepEqual(await counts.allTextContents(), ["0", "4", "1"]);
+});
+
+for (const [width, height] of [[1280, 720], [1024, 768]]) {
+  test(`first-screen return confirmation is fully visible and clickable at ${width}×${height}`, async t => {
+    const page = await openRice(t, { sample: true, viewport: { width, height } });
+    const confirm = page.locator("#file-confirm");
+    assert.equal(await confirm.innerText(), "确认退库 20 袋");
+    const box = await confirm.evaluate(async button => {
+      await document.fonts.ready;
+      const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
+      const x = left + width / 2, y = top + height / 2;
+      return { left, top, right, bottom, x, y, scroll: window.scrollY,
+        clickable: button.contains(document.elementFromPoint(x, y)) };
+    });
+    assert.ok(box.scroll === 0 && box.left >= 0 && box.top >= 0 &&
+      box.right <= width && box.bottom <= height && box.clickable, JSON.stringify(box));
+    // Locator.click() could auto-scroll an offscreen button and mask the regression.
+    await page.mouse.click(box.x, box.y);
+    assert.equal(await confirm.innerText(), "确认补拣 65 袋");
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+  });
+}

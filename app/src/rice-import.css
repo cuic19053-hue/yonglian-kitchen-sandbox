@@ -68,6 +68,7 @@ dialog.rice-import {
   gap: 8px;
   flex-wrap: wrap;
 }
+.ri-result-tools h3 { margin-right: auto; }
 .ri-result-tools button:disabled {
   opacity: .45;
   cursor: default;

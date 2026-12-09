@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import readExcel from "read-excel-file";
 import { reconcileFiles } from "./rice-reconcile.js";
+import { downloadRows } from "./rice-csv.js";
 import styles from "./rice-import.css?inline";
 
 const orderHeaders = [
@@ -31,12 +32,14 @@ const slots = [
 ];
 const samples = new Map([
   ["change", "换品改单"],
+  ["multi", "多行仓库交接"],
   ["missing", "缺少新版"],
   ["unchanged", "两版无变化"],
   ["date", "仅改交期"],
 ]);
 
 function sampleFiles(kind) {
+  if (kind === "multi") return multiLineSample();
   const key = ["DEMO-065", "10"];
   const original = ["RICE-A", "A 大米", "25 kg/袋", "袋"];
   const changed = kind === "change" || kind === "missing";
@@ -57,6 +60,29 @@ function sampleFiles(kind) {
       [...key, "DEMO-P01", ...original, 12],
       [...key, "DEMO-P02", ...original, changed ? 8 : 53],
     ]),
+  };
+}
+
+function multiLineSample() {
+  const orderId = "DEMO-交接-018";
+  const due = "2026-12-15";
+  const rice = ["R-A", "籼米", "25 kg/袋", "袋"];
+  const replacement = ["R-B", "小包装粳米", "5 kg × 4", "箱"];
+  const oil = ["O-1", "菜籽油", "5 L", "桶"];
+  const flour = ["F-1", "小麦粉", "10 kg", "袋"];
+  const salt = ["S-1", "食用盐", "500 g", "包"];
+  const oats = ["G-1", "燕麦片", "1 kg", "包"];
+  const file = (title, rows) => ({ name: "合成-多行交接-" + title + ".csv", rows });
+  const order = (id, goods, qty, version, day = due) => [orderId, id, ...goods, qty, day, version];
+  const pick = (id, ticket, goods, qty) => [orderId, id, ticket, ...goods, qty];
+  return {
+    before: file("原单", [orderHeaders, order("10", rice, 18, "V1"), order("20", oil, 8, "V1"),
+      order("30", flour, 12, "V1"), order("40", salt, 24, "V1"), order("50", oats, 9, "V1")]),
+    after: file("新版", [orderHeaders, order("10", replacement, 12, "V2"), order("20", oil, 8, "V2", "2026-12-17"),
+      order("30", flour, 5, "V2"), order("40", salt, 24, "V2"), order("50", oats, 10, "V2")]),
+    prep: file("备货", [prepHeaders, pick("10", "P-10", rice, 6), pick("20", "P-20", oil, 3),
+      pick("30", "P-30", flour, 8), pick("40", "P-40", salt, 10),
+      pick("50", "P-50", oats, 2), pick("50", "P-50", oats, 3)]),
   };
 }
 
@@ -189,7 +215,7 @@ function lineView(line, importBlocked) {
   return article;
 }
 
-export function createRiceImport({ onApply, onExit, initialSample }) {
+export function createRiceImport({ onApply, onExit, onHandover, initialSample }) {
   const style = el("style", "", styles);
   document.head.append(style);
   const dialog = el("dialog", "rice-import");
@@ -212,7 +238,7 @@ export function createRiceImport({ onApply, onExit, initialSample }) {
         </div></details>
       </section>
       <section class="ri-results" aria-labelledby="ri-results-title">
-        <div class="ri-result-tools"><h3 id="ri-results-title">逐行核对</h3><button type="button" class="ri-export ri-secondary" disabled>导出核对清单 CSV</button></div>
+        <div class="ri-result-tools"><h3 id="ri-results-title">逐行核对</h3><button type="button" class="ri-export ri-secondary" disabled>原始差异 CSV</button><button type="button" class="ri-handover ri-secondary" disabled>交接清单 CSV</button></div>
         <p class="ri-status" role="status"></p>
         <div class="ri-detail"></div>
       </section>
@@ -251,17 +277,17 @@ export function createRiceImport({ onApply, onExit, initialSample }) {
 
   let exportRows = [];
   const exportButton = find(".ri-export");
-  exportButton.onclick = () => {
-    if (!exportRows.length) return;
-    const csv = Papa.unparse(exportRows, { escapeFormulae: true });
-    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-    const link = Object.assign(document.createElement("a"), { href: url, download: "学校改单核对清单.csv" });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  const handoverButton = find(".ri-handover");
+  let draftReport = null;
+  exportButton.onclick = () => downloadRows(exportRows, "学校改单核对清单.csv");
+  handoverButton.onclick = () => {
+    if (draftReport) onHandover(draftReport, sourceLabel());
   };
 
   function refresh() {
     exportRows = [];
+    draftReport = null;
+    handoverButton.disabled = true;
     exportButton.disabled = true;
     result = null;
     const apply = find(".ri-apply");
@@ -311,6 +337,8 @@ export function createRiceImport({ onApply, onExit, initialSample }) {
       status.textContent = "核对失败，请检查表头与文件内容。";
       return;
     }
+    draftReport = checked;
+    handoverButton.disabled = !checked.lines.length && !checked.issues.length;
     const missing = slots
       .filter(({ key }) => !files[key])
       .map(({ title }) => title);
@@ -466,6 +494,10 @@ export function createRiceImport({ onApply, onExit, initialSample }) {
   document
     .getElementById("open-import")
     .addEventListener("click", () => dialog.showModal());
+  document.getElementById("try-multi").onclick = () => {
+    selectSample("multi");
+    if (result) onApply(result, sourceLabel());
+  };
   if (initialSample && samples.has(initialSample)) {
     selectSample(initialSample);
     if (result) onApply(result, sourceLabel());

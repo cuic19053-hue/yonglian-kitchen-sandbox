@@ -5,7 +5,8 @@ import {
   onlyDeadline,
   productName,
 } from "./rice-file-flow.js";
-import { icon } from "./icons.js";
+import { downloadRows } from "./rice-csv.js";
+import { handoverLine, handoverRows } from "./rice-handover.js";
 
 const $ = (id) => document.getElementById(id);
 const fileNodes = ["原版订单", "备货记录", "新版核对", "退库复核", "处置复核"];
@@ -136,15 +137,64 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
     viewed = 2,
     zone = "dock";
   let progress = [],
-    fingerprint = "";
+    fingerprint = "",
+    origin = "";
   const line = () => report.lines[lineIndex];
+  function exportHandover(data, label) {
+    const stages = data === report || JSON.stringify([data, label]) === fingerprint ? progress : [];
+    downloadRows(handoverRows(data, stages, label), "仓库交接清单.csv");
+  }
+
+  function nextPending() {
+    for (let offset = 1; offset < report.lines.length; offset++) {
+      const i = (lineIndex + offset) % report.lines.length;
+      if (nextFileStage(report.lines[i], progress[i]) !== null) return i;
+    }
+    return -1;
+  }
+
+  function updateQueue() {
+    const counts = { "待处置": 0, "已完成": 0, "需复核": 0 };
+    const options = report.lines.map((row, i) => {
+      const { status } = handoverLine(row, progress[i]);
+      counts[status]++;
+      const item = row.after || row.before;
+      const option = element("option", status + " · 行 " + row.id + (item ? " · " + productName(item) : ""));
+      option.value = i;
+      option.disabled = row.blocked;
+      return option;
+    });
+    $("file-line").replaceChildren(...options);
+    $("count-pending").textContent = counts["待处置"];
+    $("count-done").textContent = counts["已完成"];
+    $("count-review").textContent = counts["需复核"];
+  }
+
+  function showReviewRows() {
+    const details = $("handover-review");
+    const rows = report.lines.filter(row => row.blocked);
+    details.hidden = !rows.length;
+    details.open = false;
+    details.querySelector("summary").textContent = "查看 " + rows.length + " 行需复核的凭证";
+    details.querySelector("ul").replaceChildren(...rows.map(row =>
+      element("li", "行 " + row.id + " · " + row.issues.join(" / ")),
+    ));
+  }
+
+  function selectLine(i) {
+    lineIndex = i;
+    viewed = progress[i];
+    zone = "dock";
+    draw();
+  }
+
   function draw() {
     const row = line(),
       live = progress[lineIndex];
     const snap = fileSnapshot(row, viewed);
     const history = viewed < live;
     const [tag, title, detail] = task(row, viewed);
-    $("file-role").textContent = history ? "历史节点" : "仓库 · 文件核对";
+    $("file-role").textContent = "行 " + row.id + " · " + (history ? "历史节点" : "仓库作业");
     $("file-tag").textContent = history ? "回看 · " + tag : tag;
     $("file-tag").dataset.tone = snap.conflict ? "amber" : "green";
     $("file-title").textContent = title;
@@ -179,7 +229,7 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
           : snap.product.dockLabel;
     $("pick-label").textContent = "改单待补拣";
     $("metric-pick").textContent =
-      viewed < 2 ? "待核对" : amount(snap.needNew, snap.product.newUnit);
+      viewed < 2 ? "待核对" : row.after ? amount(snap.needNew, snap.product.newUnit) : "—";
     $("metric-value").textContent =
       viewed === 0
         ? "待核对"
@@ -193,7 +243,8 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
     const next = nextFileStage(row, live);
     const confirm = $("file-confirm");
     confirm.hidden = !history && next === null;
-    $("file-review").hidden = !confirm.hidden;
+    $("file-next").hidden = nextPending() < 0;
+    $("file-review").hidden = !confirm.hidden || !$("file-next").hidden;
     if (!confirm.hidden) {
       const label = history
         ? "返回当前节点"
@@ -223,17 +274,19 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
     $("scrub").style.setProperty("--progress", viewed * 25 + "%");
     world.setState({ ...snap, selected: zone });
   }
-  $("file-line").onchange = () => {
-    lineIndex = Number($("file-line").value);
-    viewed = progress[lineIndex];
-    zone = "dock";
-    draw();
+  $("file-line").onchange = () => selectLine(Number($("file-line").value));
+  $("file-next").onclick = () => {
+    const i = nextPending();
+    if (i >= 0) selectLine(i);
   };
+  $("file-export").onclick = () => exportHandover(report, origin);
   $("file-confirm").onclick = (event) => {
     if (!report || event.detail > 1) return;
     const live = progress[lineIndex];
-    if (viewed === live)
+    if (viewed === live) {
       progress[lineIndex] = nextFileStage(line(), live) ?? live;
+      updateQueue();
+    }
     viewed = progress[lineIndex];
     zone = "dock";
     draw();
@@ -246,50 +299,26 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
     get active() {
       return Boolean(report);
     },
+    exportHandover,
     apply(result, label) {
-      const verified = result.lines.filter((row) => !row.blocked);
-      if (result.blocked || !verified.length) return;
-      const pending = result.lines.length - verified.length;
-      result = { ...result, lines: verified };
-      const key = JSON.stringify([result.orderId, result.lines]);
-      if (key !== fingerprint || !report) {
+      if (result.blocked || !result.lines.some(row => !row.blocked)) return;
+      const key = JSON.stringify([result, label]);
+      if (key !== fingerprint) {
         progress = result.lines.map(() => 2);
-        lineIndex = Math.max(
-          0,
-          result.lines.findIndex((row) => row.changes.length),
-        );
+        lineIndex = result.lines.findIndex(row => nextFileStage(row, 2) !== null);
+        if (lineIndex < 0) lineIndex = result.lines.findIndex(row => !row.blocked);
       }
       report = result;
+      origin = label;
       fingerprint = key;
-      viewed = progress[lineIndex];
-      zone = "dock";
-      const changedCount = report.lines.filter(
-        (row) => row.changes.length,
-      ).length;
       $("file-order-id").textContent = "订单 " + report.orderId;
-      $("file-origin").textContent =
-        `${label || "自定义文件"} · ${report.lines.length} 行已核 / ${changedCount} 行有变动` +
-        (pending ? ` · 另有 ${pending} 行待核对` : "");
-      $("file-line").replaceChildren(
-        ...report.lines.map((row, i) => {
-          const option = element(
-            "option",
-            row.id +
-              " · " +
-              productName(row.after || row.before) +
-              " · " +
-              (row.changes.join("、") || "无变动"),
-          );
-          option.value = i;
-          return option;
-        }),
-      );
-      draw();
+      $("file-origin").textContent = label + " · 共 " + report.lines.length + " 行";
+      showReviewRows();
+      updateQueue();
+      selectLine(lineIndex);
     },
     clear() {
       report = null;
-      progress = [];
-      fingerprint = "";
     },
     selectZone(value) {
       zone = value;

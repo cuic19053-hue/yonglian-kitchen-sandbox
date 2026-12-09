@@ -32,6 +32,7 @@
           <h1>学校大米改单</h1>
         </div>
         <div class="case-tools">
+          <button id="try-multi" class="subtle">多行交接示例</button>
           <button id="open-import" class="subtle">
             <i data-i="files"></i>导入三份表
           </button>
@@ -39,12 +40,20 @@
         </div>
       </header>
       <section id="file-context" aria-label="当前文件核对结果" hidden>
-        <div><b id="file-order-id"></b><span id="file-origin"></span></div>
-        <label
-          >核对订单行
-          <select id="file-line"></select
-        ></label>
-        <button id="exit-file" class="subtle">返回手动演示</button>
+        <header class="handover-head">
+          <div class="handover-order"><b id="file-order-id"></b><span id="file-origin"></span></div>
+          <dl class="handover-counts" aria-label="实际交接进度" aria-live="polite">
+            <div><dt>待处置</dt><dd id="count-pending">0</dd></div>
+            <div><dt>已完成</dt><dd id="count-done">0</dd></div>
+            <div><dt>需复核</dt><dd id="count-review">0</dd></div>
+          </dl>
+          <button id="file-export" class="subtle">交接清单 CSV</button>
+        </header>
+        <div class="handover-controls">
+          <label>当前作业行 <select id="file-line"></select></label>
+          <button id="exit-file" class="subtle">返回手动演示</button>
+        </div>
+        <details id="handover-review" hidden><summary></summary><ul></ul></details>
       </section>
       <div class="layout">
         <section class="scene-card" aria-label="仓库三维场景">
@@ -167,7 +176,7 @@
             <div class="order-versions" id="file-versions"></div>
             <div id="file-evidence" class="evidence" aria-live="polite"></div>
             <p class="file-note">
-              货位只显示本行涉及的数量。模型为示意，退库与补拣均为本页推演。
+              货位仅显示本行，退库与补拣为本页推演。
             </p>
           </div>
           <div class="action-footer">
@@ -175,6 +184,7 @@
               ><i data-i="clipboard-list"></i>查看作业单</a
             >
             <button id="file-confirm" class="primary"></button>
+            <button id="file-next" class="subtle" hidden>下一待处置行</button>
             <button id="file-review" class="subtle" hidden>查看三表明细</button>
           </div>
         </aside>
