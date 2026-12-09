@@ -333,7 +333,7 @@ export function createRiceScene(host, { onSelect } = {}) {
   host.append(canvas);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#203531");
+  scene.background = new THREE.Color("#263b49");
   const camera = new THREE.OrthographicCamera(-8, 8, 5, -5, 0.1, 100);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
@@ -417,10 +417,10 @@ export function createRiceScene(host, { onSelect } = {}) {
     pickables = [],
     instances = [];
   const white = "#efe8d6",
-    dark = "#294446",
-    metal = "#49635e",
+    dark = "#293e4e",
+    metal = "#526b7a",
     ochre = "#e2aa3e";
-  const teal = "#3e7369",
+  const teal = "#38627a",
     wood = "#bb905c",
     paleWood = "#d1a977";
   const transform = new THREE.Object3D();
@@ -491,9 +491,9 @@ export function createRiceScene(host, { onSelect } = {}) {
   // A low-contrast reference grid keeps the model legible when the view rotates.
   const grid = texture(
     paint(128, 128, (ctx, w, h) => {
-      ctx.fillStyle = "#223530";
+      ctx.fillStyle = "#243846";
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#3b5048";
+      ctx.fillStyle = "#3c5362";
       ctx.fillRect(0, 0, w, 2);
       ctx.fillRect(0, 0, 2, h);
     }),

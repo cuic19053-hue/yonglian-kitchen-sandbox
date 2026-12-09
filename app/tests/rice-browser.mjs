@@ -397,3 +397,32 @@ test("late upload cannot replace a newly selected sample and an unsaved original
   assert.match(await page.locator(".ri-file-status").first().innerText(), /原件未保存/);
   assert.ok(await page.locator(".ri-slot").first().getByRole("button", { name: "下载原件" }).isVisible());
 });
+
+test("projector handover processes an uploaded school order and retains completed moves after reload", async t => {
+  const page = await openRice(t);
+  await page.locator("#open-import").click();
+  const goods = ["QA-R08","籼米","10kg","袋"], replacement = ["QA-R18","粳米","5kg","袋"];
+  const order = "学校现场演练-018";
+  await upload(page,"变更前订单","学校原单.csv",[orderHeader,[order,"A1",...goods,16,"2026-12-15","V1"]]);
+  await upload(page,"变更后订单","学校改单.csv",[orderHeader,[order,"A1",...replacement,18,"2026-12-15","V2"]]);
+  await upload(page,"备货记录","仓库拣货.csv",[prepHeader,[order,"A1","P08",...goods,8]]);
+  await page.click(".ri-apply");
+  await page.click("#projector-mode");
+  assert.equal(await page.locator("#projector-mode").getAttribute("aria-pressed"),"true");
+  const confirm = page.locator("#file-confirm");
+  assert.equal(await confirm.innerText(),"确认退库 8 袋");
+  await confirm.click();
+  assert.equal(await confirm.innerText(),"确认补拣 18 袋");
+  await confirm.click();
+  await page.click("#open-shift");
+  assert.match(await page.locator("#shift-summary").innerText(),/已完成 1 行/);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#projector-mode").getAttribute("aria-pressed"),"true");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#projector-mode").getAttribute("aria-pressed"),"false");
+  await page.locator("[data-workspace-status]").first().filter({hasText:"已保存到数据库"}).waitFor({state:"attached"});
+  await page.reload();
+  await page.locator("#file-order-id").filter({hasText:order}).waitFor();
+  const [row] = await exportTable(page,"#file-export","仓库交接清单.csv");
+  assert.deepEqual([row.交接状态,row.已确认退回,row.已确认补拣],["已完成","8","18"]);
+});

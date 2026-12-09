@@ -3,18 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#173d36" />
+    <meta name="theme-color" content="#172834" />
     <link rel="icon" href="data:," />
     <title>学校大米改单 · 永联智膳 5D 仓储演示</title>
     <link rel="stylesheet" href="./src/rice.css" />
   </head>
   <body>
+    <a class="skip-work" href="#dispatch-main">跳到仓库作业区</a>
     <header class="appbar">
       <a class="brand" href="./line.html" title="返回永联运营主场景"
         ><i data-i="layers-3"></i><b>永联智膳</b></a
       >
-      <span class="app-name">仓储作业台</span>
+      <span class="app-name">永润智配事业部 · 仓储调度</span>
       <nav aria-label="演示工具">
+        <button id="projector-mode" type="button" aria-pressed="false">投屏视图</button>
         <button id="configure">
           <i data-i="sliders-horizontal"></i>演示设置
         </button>
@@ -23,7 +25,7 @@
         >
       </nav>
     </header>
-    <main>
+    <main id="dispatch-main" tabindex="-1">
       <header class="case-head">
         <div>
           <p class="eyebrow">

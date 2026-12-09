@@ -300,6 +300,20 @@ document.querySelectorAll("[data-view]").forEach((button) => {
 });
 $("reset-view").onclick = () => { setView("overview"); changed("复位仓库视角"); };
 
+const projectorButton = $("projector-mode");
+function showProjector(enabled) {
+  document.body.classList.toggle("projecting", enabled);
+  projectorButton.setAttribute("aria-pressed", String(enabled));
+  projectorButton.textContent = enabled ? "退出投屏视图" : "投屏视图";
+}
+projectorButton.onclick = () => showProjector(!document.body.classList.contains("projecting"));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("projecting") && !document.querySelector("dialog[open]")) {
+    showProjector(false);
+    projectorButton.focus();
+  }
+});
+
 const settingsFields = ["old-count", "new-count", "unit-value"];
 $("configure").onclick = () => {
   $("old-count").value = order.staged;

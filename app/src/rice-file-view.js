@@ -237,6 +237,7 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     const returning = !history && next === 3;
     const picking = !history && next === 4 && !onlyDeadline(row) && row.toPick > 0;
     const route = $("file-route");
+    route.dataset.movement = returning ? "return" : picking ? "pick" : "dock";
     route.querySelector("strong").textContent = returning ? "复核待退 → 退回货位" : picking ? "待拣货位 → 待发区" : "待发区";
     route.querySelector("b").textContent = history ? "回看 · " + fileNodes[viewed] : (returning || picking) ? title : tag;
     $("rice-world").dataset.actionZone = returning ? "old" : picking ? "new" : "dock";
