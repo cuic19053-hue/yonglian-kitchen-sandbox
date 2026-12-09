@@ -1,0 +1,307 @@
+import {
+  amount,
+  fileSnapshot,
+  nextFileStage,
+  onlyDeadline,
+  productName,
+} from "./rice-file-flow.js";
+import { icon } from "./icons.js";
+
+const $ = (id) => document.getElementById(id);
+const fileNodes = ["原版订单", "备货记录", "新版核对", "退库复核", "处置复核"];
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+function versionCard(item, next) {
+  const box = document.createElement("div");
+  box.className = "version " + (next ? "replacement" : "original");
+  box.append(element("span", next ? "新版订单" : "原版订单"));
+  if (!item) {
+    box.append(element("strong", next ? "新版已删除" : "原版无此行"));
+    return box;
+  }
+  box.append(
+    element("strong", productName(item)),
+    element("b", amount(item.quantity, item.unit)),
+  );
+  if (item.due) box.append(element("span", "交期 " + item.due));
+  return box;
+}
+
+function task(line, stage) {
+  const before = line.before,
+    after = line.after;
+  if (stage === 0)
+    return [
+      "原版订单",
+      before ? productName(before) : "原版无此行",
+      before
+        ? "原单需求 " + amount(before.quantity, before.unit)
+        : "此商品在新版订单中新增。",
+    ];
+  if (stage === 1)
+    return [
+      "备货记录",
+      line.picks.length ? "核对已拣货物" : "备货表无本行记录",
+      line.picks.length
+        ? "按备货单汇总，已拣 " +
+          amount(line.staged, before?.unit || after?.unit) +
+          "。"
+        : "当前导入的备货表中，本行已拣数量为 0。",
+    ];
+  if (!line.changes.length)
+    return [
+      "无变动",
+      "两版一致，沿用原备货单",
+      "品规、数量和交期一致，本次核对没有产生改单任务。",
+    ];
+  if (onlyDeadline(line))
+    return [
+      stage === 4 ? "交期已复核" : "交期待复核",
+      "仅交期变更",
+      `原交期 ${before.due || "未填"}，新交期 ${after.due || "未填"}。维持原备货安排，请与计调核对送达时间。`,
+    ];
+  if (stage === 2 && line.toReturn > 0)
+    return [
+      "待退库",
+      "退回 " + amount(line.toReturn, before.unit),
+      `原单已拣 ${amount(line.staged, before.unit)}，其中可保留 ${amount(line.keep, before.unit)}。请对照备货单核清余量。`,
+    ];
+  if (stage < 4 && line.toPick > 0)
+    return [
+      "待补拣",
+      "补拣 " + amount(line.toPick, after.unit),
+      "新版需要 " +
+        amount(after.quantity, after.unit) +
+        "，可沿用已拣 " +
+        amount(line.keep, after.unit) +
+        "。",
+    ];
+  if (stage === 2)
+    return [
+      "待复核",
+      "核对改单结果",
+      "已拣数量满足新版要求，本行无需移动货物。",
+    ];
+  return [
+    "已复核",
+    after ? "本行已完成备货复核" : "取消行已核清",
+    after
+      ? "新版需求为 " +
+        productName(after) +
+        " " +
+        amount(after.quantity, after.unit) +
+        "。"
+      : line.toReturn
+        ? "新版已删除本行，已拣的原货已在推演中退回。"
+        : "新版已删除本行，原单尚未拣货。",
+  ];
+}
+
+function linkedEvidence(line, zone, stage) {
+  if (zone === "old")
+    return [
+      "原版订单",
+      line.before
+        ? [productName(line.before), line.before.source]
+        : ["原版无此行。"],
+    ];
+  if (zone === "new") {
+    if (stage < 2) return ["新版订单", ["当前回看节点早于新版核对。"]];
+    return [
+      "新版订单",
+      line.after
+        ? [productName(line.after), line.after.source]
+        : ["新版中已删除此行。"],
+    ];
+  }
+  if (stage === 0) return ["原单行", [line.before?.source || "原版无此行。"]];
+  const items = line.picks.map(
+    (p) =>
+      p.ticket +
+      " · " +
+      amount(p.quantity, line.before?.unit || line.after?.unit) +
+      " · " +
+      p.source,
+  );
+  return ["关联备货单", items.length ? items : ["本行没有关联的已拣记录。"]];
+}
+
+export function createFileView({ world, onExit, onReview, stepButtons }) {
+  let report = null,
+    lineIndex = 0,
+    viewed = 2,
+    zone = "dock";
+  let progress = [],
+    fingerprint = "";
+  const line = () => report.lines[lineIndex];
+  function draw() {
+    const row = line(),
+      live = progress[lineIndex];
+    const snap = fileSnapshot(row, viewed);
+    const history = viewed < live;
+    const [tag, title, detail] = task(row, viewed);
+    $("file-role").textContent = history ? "历史节点" : "仓库 · 文件核对";
+    $("file-tag").textContent = history ? "回看 · " + tag : tag;
+    $("file-tag").dataset.tone = snap.conflict ? "amber" : "green";
+    $("file-title").textContent = title;
+    $("file-detail").textContent = detail;
+    if (
+      viewed >= 2 &&
+      row.changes.length > 0 &&
+      !onlyDeadline(row) &&
+      row.before &&
+      row.after &&
+      row.before.due !== row.after.due
+    )
+      $("file-detail").append(" 交期已调整，请计调同步核对。");
+    $("file-versions").replaceChildren(versionCard(row.before, false));
+    if (viewed >= 2) $("file-versions").append(versionCard(row.after, true));
+    const [heading, records] = linkedEvidence(row, zone, viewed);
+    const evidence = $("file-evidence");
+    const block = document.createElement("div");
+    block.append(element("strong", heading));
+    for (const record of records) block.append(element("p", record));
+    evidence.replaceChildren(block);
+    evidence.dataset.tone =
+      snap.conflict && zone === "dock" ? "amber" : "green";
+    $("file-line").value = String(lineIndex);
+    $("old-label").textContent =
+      viewed === 0 ? "原单需求" : snap.conflict ? "需退回旧货" : "待发区货物";
+    $("metric-old").textContent =
+      viewed === 0
+        ? amount(row.before?.quantity || 0, snap.product.oldUnit)
+        : snap.conflict
+          ? amount(snap.heldOld, snap.product.oldUnit)
+          : snap.product.dockLabel;
+    $("pick-label").textContent = "改单待补拣";
+    $("metric-pick").textContent =
+      viewed < 2 ? "待核对" : amount(snap.needNew, snap.product.newUnit);
+    $("metric-value").textContent =
+      viewed === 0
+        ? "待核对"
+        : new Set(row.picks.map((p) => p.ticket)).size + " 张";
+    $("metric-value").classList.toggle("pending-estimate", viewed === 0);
+    $("metric-value").title = "";
+    $("mode-indicator").textContent =
+      (history ? "回看 · " : "") + snap.product.status;
+    $("scene-clock").textContent = viewed < 3 ? "单据" : "推演";
+    document.querySelector(".layout").dataset.hold = String(snap.conflict);
+    const next = nextFileStage(row, live);
+    const confirm = $("file-confirm");
+    confirm.hidden = !history && next === null;
+    $("file-review").hidden = !confirm.hidden;
+    if (!confirm.hidden) {
+      const label = history
+        ? "返回当前节点"
+        : next === 3
+          ? "确认退库 " + amount(row.toReturn, snap.product.oldUnit)
+          : onlyDeadline(row)
+            ? "确认新交期"
+            : row.toPick > 0
+              ? "确认补拣 " + amount(row.toPick, snap.product.newUnit)
+              : "确认核对结果";
+      confirm.textContent = label;
+    }
+    stepButtons.forEach((button, i) => {
+      button.querySelector("small").textContent = i < 3 ? "单据" : "推演";
+      button.querySelector("span").textContent =
+        i === 3 && !row.toReturn ? "无需退库" : fileNodes[i];
+      button.disabled = i > live || (i === 3 && !row.toReturn);
+      button.dataset.past = String(i < viewed && !button.disabled);
+      if (i === viewed) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+      button.title = button.disabled
+        ? "此节点尚未执行或无需执行"
+        : fileNodes[i];
+    });
+    $("scrub").value = viewed;
+    $("scrub").setAttribute("aria-valuetext", fileNodes[viewed]);
+    $("scrub").style.setProperty("--progress", viewed * 25 + "%");
+    world.setState({ ...snap, selected: zone });
+  }
+  $("file-line").onchange = () => {
+    lineIndex = Number($("file-line").value);
+    viewed = progress[lineIndex];
+    zone = "dock";
+    draw();
+  };
+  $("file-confirm").onclick = (event) => {
+    if (!report || event.detail > 1) return;
+    const live = progress[lineIndex];
+    if (viewed === live)
+      progress[lineIndex] = nextFileStage(line(), live) ?? live;
+    viewed = progress[lineIndex];
+    zone = "dock";
+    draw();
+    $("announce").textContent = $("file-title").textContent;
+  };
+  $("file-review").onclick = onReview;
+  $("exit-file").onclick = onExit;
+
+  return {
+    get active() {
+      return Boolean(report);
+    },
+    apply(result, label) {
+      const verified = result.lines.filter((row) => !row.blocked);
+      if (result.blocked || !verified.length) return;
+      const pending = result.lines.length - verified.length;
+      result = { ...result, lines: verified };
+      const key = JSON.stringify([result.orderId, result.lines]);
+      if (key !== fingerprint || !report) {
+        progress = result.lines.map(() => 2);
+        lineIndex = Math.max(
+          0,
+          result.lines.findIndex((row) => row.changes.length),
+        );
+      }
+      report = result;
+      fingerprint = key;
+      viewed = progress[lineIndex];
+      zone = "dock";
+      const changedCount = report.lines.filter(
+        (row) => row.changes.length,
+      ).length;
+      $("file-order-id").textContent = "订单 " + report.orderId;
+      $("file-origin").textContent =
+        `${label || "自定义文件"} · ${report.lines.length} 行已核 / ${changedCount} 行有变动` +
+        (pending ? ` · 另有 ${pending} 行待核对` : "");
+      $("file-line").replaceChildren(
+        ...report.lines.map((row, i) => {
+          const option = element(
+            "option",
+            row.id +
+              " · " +
+              productName(row.after || row.before) +
+              " · " +
+              (row.changes.join("、") || "无变动"),
+          );
+          option.value = i;
+          return option;
+        }),
+      );
+      draw();
+    },
+    clear() {
+      report = null;
+      progress = [];
+      fingerprint = "";
+    },
+    selectZone(value) {
+      zone = value;
+      draw();
+    },
+    goTo(stage) {
+      let target = Math.min(progress[lineIndex], stage);
+      if (target === 3 && !line().toReturn)
+        target = viewed < target && progress[lineIndex] === 4 ? 4 : 2;
+      viewed = target;
+      zone = "dock";
+      draw();
+    },
+  };
+}

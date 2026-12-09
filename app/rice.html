@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173d36" />
+    <link rel="icon" href="data:," />
+    <title>学校大米改单 · 永联智膳 5D 仓储演示</title>
+    <link rel="stylesheet" href="./src/rice.css" />
+  </head>
+  <body>
+    <header class="appbar">
+      <a class="brand" href="./line.html" title="返回永联运营主场景"
+        ><i data-i="layers-3"></i><b>永联智膳</b></a
+      >
+      <span class="app-name">仓储作业台</span>
+      <nav aria-label="演示工具">
+        <button id="configure">
+          <i data-i="sliders-horizontal"></i>演示设置
+        </button>
+        <a href="./line.html"
+          ><i data-i="arrow-left"></i><span>运营主场景</span></a
+        >
+      </nav>
+    </header>
+    <main>
+      <header class="case-head">
+        <div>
+          <p class="eyebrow">
+            永润智配 <i data-i="chevron-right"></i> 学校食材配送
+          </p>
+          <h1>学校大米改单</h1>
+        </div>
+        <div class="case-tools">
+          <button id="open-import" class="subtle">
+            <i data-i="files"></i>导入三份表
+          </button>
+          <button id="source" class="subtle">案例依据</button>
+        </div>
+      </header>
+      <section id="file-context" aria-label="当前文件核对结果" hidden>
+        <div><b id="file-order-id"></b><span id="file-origin"></span></div>
+        <label
+          >核对订单行
+          <select id="file-line"></select
+        ></label>
+        <button id="exit-file" class="subtle">返回手动演示</button>
+      </section>
+      <div class="layout">
+        <section class="scene-card" aria-label="仓库三维场景">
+          <div class="scene-heading">
+            <div class="section-title">
+              <i data-i="warehouse"></i>
+              <h2 id="warehouse-title">粮油仓</h2>
+              <span class="tag">5D 推演</span>
+            </div>
+            <div class="views" aria-label="仓库视角">
+              <button data-view="overview" aria-pressed="true">
+                <i data-i="orbit"></i>全景
+              </button>
+              <button data-view="top" aria-pressed="false">
+                <i data-i="scan"></i>俯视
+              </button>
+              <button data-view="dock" aria-pressed="false">
+                <i data-i="package"></i>待发区
+              </button>
+            </div>
+          </div>
+          <div class="scene-frame">
+            <div id="rice-world"></div>
+            <div class="scene-overlay">
+              <i data-i="clock-3"></i><time id="scene-clock"></time
+              ><span id="mode-indicator"></span>
+            </div>
+            <button id="reset-view" title="复位视角" aria-label="复位视角">
+              <i data-i="crosshair"></i>
+            </button>
+          </div>
+          <div class="warehouse-metrics" aria-label="当前节点库存影响">
+            <div>
+              <span id="old-label">待发区原米</span><b id="metric-old"></b>
+            </div>
+            <div>
+              <span id="pick-label">A 大米待拣</span><b id="metric-pick"></b>
+            </div>
+            <div>
+              <span id="value-label" title="待退原米袋数 × 演示单价"
+                >待退货值 <em>估算</em></span
+              ><b id="metric-value"></b>
+            </div>
+          </div>
+        </section>
+        <aside
+          id="work-order"
+          class="order-card"
+          aria-label="订单与仓库处置"
+          tabindex="-1"
+        >
+          <div class="order-header">
+            <div class="section-title">
+              <i data-i="clipboard-list"></i>
+              <h2>改单作业单</h2>
+            </div>
+            <span id="stage-tag" class="state-tag"></span>
+          </div>
+          <div class="order-body">
+            <div class="operation">
+              <div class="role">
+                <i id="role-icon" aria-hidden="true"></i><b id="role"></b>
+              </div>
+              <h3 id="operation-title"></h3>
+              <p id="operation-detail"></p>
+            </div>
+            <div class="order-sub">
+              <strong>学校食堂</strong><time>11 月 24 日</time>
+            </div>
+            <div class="order-versions">
+              <div class="version original">
+                <span>原单 <small>V1</small></span
+                ><strong>A 大米</strong><b>65 <small>袋</small></b>
+              </div>
+              <i
+                class="version-arrow"
+                data-i="arrow-right"
+                aria-hidden="true"
+              ></i>
+              <div class="version replacement" id="new-line">
+                <span id="new-label"></span><strong>普通大米</strong
+                ><b id="new-quantity"></b>
+              </div>
+            </div>
+            <div id="evidence" class="evidence" aria-live="polite"></div>
+            <p id="scene-hint">点选三维货位可切换单据</p>
+          </div>
+          <div class="action-footer">
+            <a href="#work-order" class="mobile-order-link"
+              ><i data-i="clipboard-list"></i>查看作业单</a
+            >
+            <button id="primary" class="primary"></button>
+            <button id="restart" hidden class="subtle">
+              <i data-i="rotate-ccw"></i>重新演示
+            </button>
+          </div>
+        </aside>
+        <aside
+          class="order-card"
+          id="file-order"
+          aria-label="导入订单的单据与处置"
+          tabindex="-1"
+          hidden
+        >
+          <div class="order-header">
+            <div class="section-title">
+              <i data-i="clipboard-list"></i>
+              <h2>文件核对作业单</h2>
+            </div>
+            <span class="state-tag" id="file-tag"></span>
+          </div>
+          <div class="order-body">
+            <div class="operation">
+              <div class="role">
+                <i data-i="warehouse"></i><b id="file-role"></b>
+              </div>
+              <h3 id="file-title"></h3>
+              <p id="file-detail"></p>
+            </div>
+            <div class="order-versions" id="file-versions"></div>
+            <div id="file-evidence" class="evidence" aria-live="polite"></div>
+            <p class="file-note">
+              货位只显示本行涉及的数量。模型为示意，退库与补拣均为本页推演。
+            </p>
+          </div>
+          <div class="action-footer">
+            <a href="#file-order" class="mobile-order-link"
+              ><i data-i="clipboard-list"></i>查看作业单</a
+            >
+            <button id="file-confirm" class="primary"></button>
+            <button id="file-review" class="subtle" hidden>查看三表明细</button>
+          </div>
+        </aside>
+        <section class="timeline" aria-label="作业时间线">
+          <div class="time-head">
+            <div class="section-title">
+              <i data-i="history"></i>
+              <h2>作业时间线</h2>
+            </div>
+            <small>模拟时间</small>
+          </div>
+          <div class="time-controls">
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              max="4"
+              step="1"
+              value="1"
+              aria-label="回看已发生的节点"
+            />
+            <div id="steps"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form id="settings-form">
+        <div class="dialog-title">
+          <h2 id="settings-title">演示设置</h2>
+          <button
+            type="button"
+            class="dismiss"
+            aria-label="关闭"
+            data-i="x"
+          ></button>
+        </div>
+        <p>
+          用不同的袋数重演同一次改单。初始货架库存设为 A 大米 80 袋、普通大米 90
+          袋。
+        </p>
+        <label for="old-count">改单前已拣的 A 大米 <span>袋</span></label
+        ><input
+          id="old-count"
+          type="number"
+          required
+          min="0"
+          max="65"
+          step="1"
+        />
+        <p class="field-hint">填 0 可演示仓库尚未拣货时收到改单。</p>
+        <label for="new-count">学校改订普通大米 <span>袋</span></label
+        ><input
+          id="new-count"
+          type="number"
+          required
+          min="1"
+          max="90"
+          step="1"
+        />
+        <label for="unit-value">A 大米估算单价 <span>元 / 袋</span></label
+        ><input
+          id="unit-value"
+          type="number"
+          required
+          min="0"
+          max="999"
+          step="1"
+        />
+        <p class="field-hint">仅用于估算待退原米的货值。</p>
+        <button class="primary" type="submit">应用并重新推演</button>
+      </form>
+    </dialog>
+    <dialog id="source-note" aria-labelledby="source-title">
+      <div class="dialog-title">
+        <h2 id="source-title">案例依据</h2>
+        <button class="dismiss" aria-label="关闭" data-i="x"></button>
+      </div>
+      <h3>调研记录</h3>
+      <p>
+        11 月 24 日，学校食堂原订 65
+        袋大米，随后改订普通大米。仓库已经按原单备了部分货。
+      </p>
+      <h3>本次演示设定</h3>
+      <p>
+        “A
+        大米”是原品名占位。新版袋数、已拣袋数、库存、估算单价、货位和节点时间用于推演。退库和补拣由你在本页确认。
+      </p>
+    </dialog>
+    <p class="sr-only" id="announce" role="status"></p>
+    <script type="module" src="./src/rice.js"></script>
+  </body>
+</html>

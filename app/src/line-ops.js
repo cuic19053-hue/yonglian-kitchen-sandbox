@@ -202,12 +202,13 @@ export function createOperations({
       `<span>打包 ${result.team.people}/${cfg.staff} 人</span><span>待补采 ${result.shortages} 项 ${icon("chevron-right")}</span>`;
   }
   function order() {
+    const warehouseCase = '<a class="ops-rice-link" href="./rice.html?case=school-change">学校大米改单 · 仓库处置 ↗</a>';
     const room = maxDemand - ctx.plan.demand;
     if (!room)
-      return note("本轮订单已达到 " + fmt(maxDemand) + " 份的推演上限。");
+      return warehouseCase + note("本轮订单已达到 " + fmt(maxDemand) + " 份的推演上限。");
     const p = orderForm;
     return (
-      title("班前接单测算", action("生产中插单", "live")) +
+      warehouseCase + title("班前接单测算", action("生产中插单", "live")) +
       `<div class="ops-fields">${number("quantity", "新增餐量 / 份", p.quantity, 1, room)}
     ${select("zone", "送达片区", zones, p.zone)}
     ${number("workers", "每台打包人数", p.workers, 1, 4)}

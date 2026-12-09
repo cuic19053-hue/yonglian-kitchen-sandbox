@@ -2,11 +2,13 @@
 
 「AI 入企黑客松·永联实业专场」赛前原型。页面使用合成业务数据和示意园区布局，可体验批次追溯、时间轴回放和补供方案对比。
 
-[进入永联智膳 5D 运营决策演示](https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/line.html) · [比赛路演](https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/line.html?competition=1)
+[打开 T02 学校改单仓库](https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/rice.html?case=school-change) · [进入永联智膳 5D 运营决策演示](https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/line.html) · [比赛路演](https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/line.html?competition=1)
 
 在「运营中心 → 接单决策」可以试算新增订单，展开压力测试，查看每个客户的迟供份数和备选排班。线上版支持模拟自动导入和自定义文件上传，调度在浏览器内计算。
 
-项目源码、测试和本机服务位于 [app/](app/README.md)。在该目录运行 `npm ci`、`npm test` 和 `npm run build` 可重建演示。发布时将 `dist/line.html`、`lab.html`、`show.html`、`floor.html` 和 `workday.html` 的构建产物复制到仓库根目录，并将 `dist/永联央厨异常处置沙盘.html` 复制为根目录的 `index.html`。
+学校改单案例打开后会载入两版学校订单和两张备货单。学校仍需 65 袋，品规有变，先核清已拣的 20 袋，再补拣新米。点击待发区或货位可查看原行，时间轴可回看处置前后的数量。支持用自己的 CSV 或 XLSX 替换示例，也可试只改交期和缺少新版的情况。
+
+在 [app/](app/README.md) 目录执行 `npm ci`、`npm test`、`npm run pages:stage`、`npm start`，再打开[本机仓库演示](http://127.0.0.1:4186/rice.html?case=school-change)。服务启动后可用 `npm run test:rice` 复测学校改单。
 
 此仓库托管 GitHub Pages 的静态演示文件。第三方素材与依赖许可见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
 

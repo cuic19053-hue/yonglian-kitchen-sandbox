@@ -2811,6 +2811,18 @@ header #more-views {
 header #more-views:is(:hover, [aria-expanded="true"]) {
   background: #76cdd9;
 }
+header a.rice-case-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: #184d42;
+  text-decoration: none;
+  white-space: nowrap;
+}
+header a.rice-case-link:hover { background: #edf4ef; }
+:is(.compare, .guiding) .rice-case-link { display: none; }
 #view-options {
   display: none;
 }

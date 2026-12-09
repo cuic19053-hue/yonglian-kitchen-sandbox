@@ -1,7 +1,7 @@
 import { build } from "vite";
 import { readFile, writeFile } from "node:fs/promises";
 
-for (const page of ["lab", "show", "floor", "line"]) {
+for (const page of ["lab", "show", "floor", "line", "rice"]) {
   const source = await readFile(page + ".html", "utf8");
   const css = await readFile("src/" + page + ".css", "utf8");
   const [{ output }] = await build({

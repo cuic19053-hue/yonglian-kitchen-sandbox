@@ -1,3 +1,10 @@
+.ops-rice-link {
+  display: inline-block;
+  padding: 7px 0;
+  color: #075f70;
+  font-size: 13px;
+  font-weight: 600;
+}
 header #ops-open {
   color: #075f70;
   background: #ecf7f7;
