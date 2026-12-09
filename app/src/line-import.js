@@ -54,7 +54,7 @@ function describeChange(before, after) {
     : "订单无变化";
 }
 
-export function createOrderSource(apply, canPull) {
+export function createOrderSource(apply, canPull, workspace) {
   let timer,
     generation = 0,
     busy = false,
@@ -63,6 +63,19 @@ export function createOrderSource(apply, canPull) {
   let previous = [],
     mode = "manual",
     notice = "";
+  let original = null;
+  let fileUrl = "";
+  let uploading = false;
+  const changed = label => workspace()?.save(label);
+  function setOriginal(ref, file) {
+    original = ref;
+    if (fileUrl) URL.revokeObjectURL(fileUrl);
+    fileUrl = file ? URL.createObjectURL(file) : "";
+    const link = $("source-original");
+    link.hidden = !file;
+    link.href = fileUrl;
+    link.download = file?.name || "";
+  }
   $("template").href =
     "data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + template);
   function render() {
@@ -85,6 +98,7 @@ export function createOrderSource(apply, canPull) {
         ? "继续自动导入"
         : "开始自动导入";
     $("pull-order").disabled = busy;
+    $("auto-import").disabled = uploading;
     $("feed-plan").hidden = mode === "manual";
     $("pulse").hidden = !notice;
     $("pulse").textContent = notice;
@@ -98,12 +112,14 @@ export function createOrderSource(apply, canPull) {
     clearTimer();
     generation++;
     automatic = false;
+    uploading = false;
     busy = false;
     render();
   }
   function manual() {
     pause();
     mode = "manual";
+    setOriginal(null, null);
     previous = [];
     step = 0;
     notice = "";
@@ -137,6 +153,11 @@ export function createOrderSource(apply, canPull) {
       $("feed-note").textContent += "，已排除 " + cancelled + " 笔取消单";
     if (!fileName && step > 1)
       $("feed-note").textContent += " · 共 " + demand + " 份";
+    drawOrders(orders);
+    $("import-error").hidden = true;
+    render();
+  }
+  function drawOrders(orders) {
     $("order-list").replaceChildren(
       ...orders.map((order) => {
         const row = document.createElement("div");
@@ -151,8 +172,6 @@ export function createOrderSource(apply, canPull) {
         return row;
       }),
     );
-    $("import-error").hidden = true;
-    render();
   }
   function schedule() {
     clearTimer();
@@ -196,7 +215,10 @@ export function createOrderSource(apply, canPull) {
       }
       if (version !== generation || !canPull()) return;
       if (data.simulated !== true || data.step !== step) throw Error();
-      commit(parseOrders(data));
+      const snapshot = parseOrders(data);
+      setOriginal(null, null);
+      commit(snapshot);
+      changed("模拟导入 · 第 " + step + " 批");
     } catch {
       if (version === generation)
         fail(
@@ -211,10 +233,18 @@ export function createOrderSource(apply, canPull) {
       }
     }
   }
-  $("interval").onchange = schedule;
+  $("interval").onchange = () => {
+    schedule();
+    changed("调整自动导入间隔");
+  };
   $("auto-import").onclick = () => {
-    if (automatic) return pause();
+    if (automatic) {
+      pause();
+      changed("暂停自动导入");
+      return;
+    }
     automatic = true;
+    changed("开始自动导入");
     pull();
   };
   $("pull-order").onclick = pull;
@@ -223,31 +253,76 @@ export function createOrderSource(apply, canPull) {
     const file = e.target.files[0];
     if (!file) return;
     e.target.value = "";
+    const wasAutomatic = automatic;
     pause();
+    if (wasAutomatic) changed("上传订单前暂停自动导入");
     const version = generation;
-    busy = true;
+    busy = uploading = true;
     render();
-    $("auto-import").disabled = true;
-    $("pick-orders").disabled = true;
     try {
       const snapshot = await readUpload(file);
       if (version !== generation) return;
       if (!canPull()) throw Error("请在当前演示结束后重新导入文件");
+      let ref;
+      try {
+        ref = await workspace().store.putFile(file);
+      } catch {
+        ref = null;
+      }
+      if (version !== generation) return;
+      if (!canPull()) throw Error("请在当前演示结束后重新导入文件");
+      setOriginal(ref, file);
       commit(snapshot, file.name);
+      if (!ref) {
+        $("import-error").textContent = "原件未保存，当前订单仅供本页推演。可重新选择文件再试。";
+        $("import-error").hidden = false;
+      }
+      changed("导入订单 · " + file.name);
     } catch (err) {
       if (version === generation) fail(err.message);
     } finally {
       if (version === generation) {
-        busy = false;
+        busy = uploading = false;
         render();
       }
-      $("auto-import").disabled = false;
-      $("pick-orders").disabled = false;
     }
   };
   render();
   return {
     manual,
+    snapshot() {
+      if (fileUrl && !original) return null;
+      return {
+        mode, step, automatic, notice, orders: previous, original,
+        interval: $("interval").value, name: $("feed-name").textContent,
+        note: $("feed-note").textContent, at: $("pull-time").textContent,
+      };
+    },
+    async restore(saved) {
+      pause();
+      let file = null;
+      if (saved.original) {
+        try {
+          file = await workspace().store.getFile(saved.original);
+        } catch {
+          $("import-error").textContent = "订单原件读取失败，已恢复上次核对的订单明细。";
+        }
+      }
+      setOriginal(saved.original, file);
+      mode = saved.mode;
+      step = saved.step;
+      previous = saved.orders;
+      notice = saved.notice;
+      automatic = saved.automatic;
+      $("interval").value = saved.interval;
+      $("feed-name").textContent = saved.name;
+      $("pull-time").textContent = saved.at;
+      $("feed-note").textContent = saved.note;
+      $("import-error").hidden = !saved.original || Boolean(file);
+      drawOrders(previous);
+      render();
+      schedule();
+    },
     accept(orders, settings) {
       pause();
       commit(
@@ -261,6 +336,7 @@ export function createOrderSource(apply, canPull) {
       );
       $("feed-note").textContent = "模拟接单 · 保留原有订单并追加一单";
       render();
+      changed("采用班前接单方案");
     },
     get orders() {
       return previous;

@@ -182,7 +182,27 @@ function download(ctx, v, question, markup, status) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export function createResponse({ snapshot, model, scene, restore }) {
+// Rebuild production events from the shift inputs, including shifts locked by live inserts.
+function recordShift(plan, workers) {
+  const { demand, opening, resume } = plan;
+  return { demand, opening, workers,
+    prior: resume && { time: resume.time, shift: recordShift(resume.plan, resume.workers) },
+  };
+}
+function restoreShift(shift, settings) {
+  const { demand, opening, workers, prior } = shift;
+  return schedule(demand, opening !== null, opening, { ...settings, workers },
+    prior && { time: prior.time, workers: prior.shift.workers, plan: restoreShift(prior.shift, settings) });
+}
+function showcaseContext() {
+  const plan = schedule(1300, false), cfg = newBudget(), settings = { ...defaults };
+  cfg.deadline = 120;
+  return { plan, cfg, settings, time: 960, orders: [], label: "比赛案例 · 模拟分单",
+    holds: new Set(), normal: { plan, detail: calculateBusiness(plan, settings, [], cfg) },
+  };
+}
+
+export function createResponse({ snapshot, model, scene, restore, changed = () => {} }) {
   const css = document.createElement("style");
   css.textContent = styles;
   document.head.append(css);
@@ -221,6 +241,31 @@ export function createResponse({ snapshot, model, scene, restore }) {
     reply = "",
     slip = 10;
   const summary = $("inc-recap");
+  let savedRound = null;
+  function remember(label) {
+    const { plan, settings, cfg, holds, orders, time, label: source, committed, paidRental, normal } = ctx;
+    savedRound = structuredClone({
+      context: { shift: recordShift(plan, settings.workers), settings, cfg, holds: [...holds], orders,
+        time, label: source, committedTrips: committed?.delivery.trips, paidRental, showcase: Boolean(normal) },
+      history, values, index, adopted, reply, showImpact, slip,
+    });
+    changed(label);
+  }
+  function resumeRound() {
+    const saved = structuredClone(savedRound);
+    const { shift, holds, committedTrips, showcase, ...base } = saved.context;
+    ctx = { ...base, plan: restoreShift(shift, base.settings), holds: new Set(holds),
+      committed: committedTrips && { delivery: { trips: committedTrips } },
+      normal: showcase ? showcaseContext().normal : undefined };
+    prepareContext();
+    ({ history, values, index, adopted, reply, showImpact, slip } = saved);
+    result = optimizeIncident(ctx, values);
+    index = result.choices[index] ? index : 0;
+    setValues(values);
+    question.value = "";
+    mode.textContent = "已恢复应急推演";
+    render();
+  }
   function recapMode(visible) {
     dialog.classList.toggle("recap-mode", visible);
     summary.hidden = !visible;
@@ -252,14 +297,17 @@ export function createResponse({ snapshot, model, scene, restore }) {
       return;
     }
     if (button.dataset.slip !== undefined) {
+      if (slip === Number(button.dataset.slip)) return;
       slip = Number(button.dataset.slip);
     } else if (button.dataset.recapChoice !== undefined) {
+      if (index === Number(button.dataset.recapChoice)) return;
       index = Number(button.dataset.recapChoice);
       adopted = false;
       render();
     }
     const scroll = summary.scrollTop;
     recapMode(true);
+    remember(button.dataset.slip !== undefined ? "调整复盘晚发时间" : "切换复盘方案");
     summary.scrollTop = scroll;
     summary
       .querySelector(
@@ -387,12 +435,12 @@ export function createResponse({ snapshot, model, scene, restore }) {
     }
     return true;
   }
-  function adjust(v) {
+  function adjust(v, label = "调整应急调度参数") {
     cancel();
     fields.inert = options.inert = false;
     mode.textContent = "手动调整";
     setValues(v);
-    solve(v);
+    if (solve(v)) remember(label);
   }
   function edit(e) {
     const v = { ...values };
@@ -430,6 +478,9 @@ export function createResponse({ snapshot, model, scene, restore }) {
     }
     edit(e);
   };
+  fields.onchange = options.onchange = () => {
+    if (!$("inc-report").disabled) remember("调整应急调度参数");
+  };
   $("inc-supply").onclick = () =>
     adjust({ ...values, replace: !values.replace });
   tools.onclick = (e) => {
@@ -461,15 +512,18 @@ export function createResponse({ snapshot, model, scene, restore }) {
         .querySelector(".plan-benefit")
         ?.scrollIntoView({ block: "nearest" });
   };
-  $("inc-reset").onclick = () =>
+  $("inc-reset").onclick = () => {
+    ctx = snapshot();
+    prepareContext();
     resetCase("按当前订单和现有资源，能准时供餐吗？");
+  };
   $("inc-history").onclick = (e) => {
     const b = e.target.closest("[data-history]");
     if (!b) return;
     const i = Number(b.dataset.history);
     history = history.slice(0, i + 1);
     question.value = "";
-    adjust(history[i].values);
+    adjust(history[i].values, "回到应急推演第 " + (i + 1) + " 轮");
   };
   function resetCase(text) {
     history = [];
@@ -514,6 +568,7 @@ export function createResponse({ snapshot, model, scene, restore }) {
       mode.textContent = "按本轮结果解释";
       question.value = "";
       render();
+      remember("记录应急追问 · " + text);
       output.querySelector(".plan-note")?.scrollIntoView({ block: "nearest" });
       return;
     }
@@ -562,7 +617,7 @@ export function createResponse({ snapshot, model, scene, restore }) {
       )
         mode.textContent = "本机 AI · 已复核修正";
       setValues(v);
-      solve(v, text);
+      if (solve(v, text)) remember("应急推演 · " + text);
     } catch (e) {
       invalid(e.message);
     }
@@ -588,10 +643,12 @@ export function createResponse({ snapshot, model, scene, restore }) {
       return adjust(result.recovery.change);
     const row = e.target.closest("[data-choice]");
     if (!row) return;
+    if (index === Number(row.dataset.choice)) return;
     reply = "";
     index = Number(row.dataset.choice);
     adopted = false;
     render();
+    remember("选择应急方案 · " + result.choices[index].title);
     output.querySelector(".chosen button").focus({ preventScroll: true });
   };
   $("inc-report").onclick = () =>
@@ -681,7 +738,7 @@ export function createResponse({ snapshot, model, scene, restore }) {
         const add = Math.min(100, 5000 - ctx.plan.demand);
         const next = { ...values, demand: ctx.plan.demand + add, now: time };
         setValues(next);
-        solve(next, stamp(time) + " 追加 " + add + " 份");
+        if (solve(next, stamp(time) + " 追加 " + add + " 份")) remember("应急回放追加订单");
       }
       if (competition) {
         showImpact = true;
@@ -695,8 +752,10 @@ export function createResponse({ snapshot, model, scene, restore }) {
   );
   function play(compare, competition = false) {
     cancel();
+    const firstAdoption = !adopted;
     adopted = true;
     render();
+    if (firstAdoption) remember("采用应急方案 · " + result.choices[index].title);
     if (dialog.open) dialog.close();
     startPlayback(
       ctx,
@@ -711,24 +770,22 @@ export function createResponse({ snapshot, model, scene, restore }) {
   $("inc-apply").onclick = () => play(false);
   $("inc-compare").onclick = () => play(true);
   return {
+    snapshotRecord() { return structuredClone(savedRound); },
+    restore(record) {
+      cancel();
+      if (!$("inc-replay").hidden) $("inc-return").click();
+      savedRound = record?.context && record.values ? structuredClone(record) : null;
+      if (dialog.open) {
+        if (savedRound) resumeRound();
+        else dialog.close();
+      }
+    },
     get active() {
       return dialog.open || !$("inc-replay").hidden;
     },
     showcase() {
-      const plan = schedule(1300, false),
-        cfg = newBudget();
-      cfg.deadline = 120;
-      const settings = { ...defaults };
-      ctx = {
-        plan,
-        settings,
-        cfg,
-        time: 960,
-        orders: [],
-        label: "比赛案例 · 模拟分单",
-        holds: new Set(),
-        normal: { plan, detail: calculateBusiness(plan, settings, [], cfg) },
-      };
+      cancel();
+      ctx = showcaseContext();
       prepareContext();
       const text =
         "10:16 插单 200 份，2 人请假，1 台打包机故障，1 辆车停运，增支上限 500 元，12:00 前供齐。";
@@ -746,13 +803,23 @@ export function createResponse({ snapshot, model, scene, restore }) {
         result.choices.findIndex((c) => c.title.includes("抗延误")),
       );
       if (scene && result.choices[index]) play(false, true);
-      else dialog.showModal();
+      else {
+        render();
+        remember("比赛案例应急推演");
+        dialog.showModal();
+      }
     },
-    open(text = example) {
+    open(text) {
+      cancel();
+      if (text === undefined && savedRound) {
+        resumeRound();
+        dialog.showModal();
+        return;
+      }
       ctx = snapshot();
       prepareContext();
       dialog.showModal();
-      resetCase(text);
+      resetCase(text ?? example);
     },
   };
 }

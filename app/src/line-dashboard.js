@@ -400,7 +400,7 @@ function tracking(r, plan, selection, holds, receipts) {
       minute(s.depart),
       minute(s.arrival),
       minute(s.serve),
-      `<button data-receive="${i}" class="biz-link" aria-pressed="${received}">${receipt ? receipt + " · 撤销" : received ? "已模拟签收 · 撤销" : "登记模拟签收"}</button>`,
+      `<button data-receive="${i}" class="biz-link" aria-pressed="${received}">${receipt ? escape(receipt) + " · 撤销" : received ? "已模拟签收 · 撤销" : "登记模拟签收"}</button>`,
     ];
   });
   return `<div class="biz-search">
@@ -428,31 +428,57 @@ function tracking(r, plan, selection, holds, receipts) {
  <p>每次变更发运计划或导入新一批订单时，重新开始签收演练。</p></section>`;
 }
 
+const budgetRanges = {
+  price: [0, 1000, 0.01], box: [0, 100, 0.01], utilities: [0, 100, 0.01],
+  overhead: [0, 1000000, 0.01], staff: [1, 8], vehicles: [1, 8],
+  capacity: [50, 2000], traffic: [50, 250], deadline: [0, 300],
+  tripFee: [0, 5000, 0.01], minuteFee: [0, 100, 0.01],
+};
+const ingredientRanges = {
+  grams: [1, 1000], loss: [0, 90], stock: [0, 50000, 0.001], price: [0, 1000, 0.01],
+};
+
+function restoreBudget(saved) {
+  const budget = newBudget();
+  function copyNumbers(target, source, ranges) {
+    for (const [key, [min, max, step = 1]] of Object.entries(ranges)) {
+      const value = source?.[key];
+      if (value === undefined) continue;
+      if (!Number.isFinite(value) || value < min || value > max || (step === 1 && !Number.isInteger(value)))
+        throw Error("驾驶舱记录的数值无效");
+      target[key] = value;
+    }
+  }
+  copyNumbers(budget, saved, budgetRanges);
+  budget.ingredients.forEach((item, i) => copyNumbers(item, saved?.ingredients?.[i], ingredientRanges));
+  if (typeof saved?.automatic === "boolean") budget.automatic = saved.automatic;
+  if (saved?.reservations) budget.reservations = saved.reservations.map(({ vehicle, fee }) => {
+    if (!Number.isInteger(vehicle) || vehicle < 1 || vehicle > 8 || !Number.isFinite(fee) || fee < 0)
+      throw Error("驾驶舱记录的调车费用无效");
+    return { vehicle, fee };
+  });
+  return budget;
+}
+
 function controls(page, cfg) {
-  const input = (key, label, min, max, step) =>
-    field(key, label, cfg[key], min, max, step);
+  const input = (key, label) => field(key, label, cfg[key], ...budgetRanges[key]);
   let body = "";
   if (page === 1)
     body =
-      input("price", "餐价 · 元/份", 0, 1000, 0.01) +
-      input("box", "包材 · 元/份", 0, 100, 0.01) +
-      input("utilities", "水电燃气 · 元/份", 0, 100, 0.01) +
-      input("overhead", "其他人工及固定分摊 · 元", 0, 1000000, 0.01);
+      input("price", "餐价 · 元/份") +
+      input("box", "包材 · 元/份") +
+      input("utilities", "水电燃气 · 元/份") +
+      input("overhead", "其他人工及固定分摊 · 元");
   if (page === 2)
     body =
-      input("staff", "可用打包人数", 1, 8) +
+      input("staff", "可用打包人数") +
       "<small>每台 1–4 人，比较单台与 60 个整分钟加开方案。</small>" +
       `<button class="biz-link" data-edit>调整打包效率与人工单价 ${icon("chevron-right")}</button>`;
   if (page === 3) {
     const cells = cfg.ingredients.map((item, i) => [
       item.name,
-      ...[
-        ["grams", 1, 1000, 1],
-        ["loss", 0, 90, 1],
-        ["stock", 0, 50000, 0.001],
-        ["price", 0, 1000, 0.01],
-      ].map(([key, min, max, step]) =>
-        field(i + "." + key, "", item[key], min, max, step).replace(
+      ...Object.entries(ingredientRanges).map(([key, range]) =>
+        field(i + "." + key, "", item[key], ...range).replace(
           "<input",
           '<input aria-label="' +
             item.name +
@@ -467,12 +493,12 @@ function controls(page, cfg) {
   }
   if (page === 4)
     body =
-      input("vehicles", "可用车辆", 1, 8) +
-      input("capacity", "每车限载 · 份", 50, 2000) +
-      input("traffic", "行车耗时 %", 50, 250) +
+      input("vehicles", "可用车辆") +
+      input("capacity", "每车限载 · 份") +
+      input("traffic", "行车耗时 %") +
       `<label>供餐截止<input type="time" data-field="deadline" min="10:00" max="15:00" value="${minute(cfg.deadline)}"></label>` +
-      input("tripFee", "固定费 · 元/趟", 0, 5000, 0.01) +
-      input("minuteFee", "行车费 · 元/分钟", 0, 100, 0.01);
+      input("tripFee", "固定费 · 元/趟") +
+      input("minuteFee", "行车费 · 元/分钟");
   return body ? `<div class="biz-fields">${body}</div>` : "";
 }
 
@@ -633,7 +659,7 @@ function download(page, r, choices, plan, receipts, holds, comparison) {
 
 export { fmt, cash, minute, escape, boxes, percent };
 
-export function createDashboard({ read, adopt, replay, edit, toggleFeed }) {
+export function createDashboard({ read, adopt, replay, edit, toggleFeed, changed = () => {} }) {
   const sheet = document.createElement("style");
   sheet.textContent = styles;
   document.head.append(sheet);
@@ -646,8 +672,26 @@ export function createDashboard({ read, adopt, replay, edit, toggleFeed }) {
     comparison,
     scenario = 0;
   const selection = { id: "", lot: "" };
-  const receipts = new Map(),
+  let receipts = new Map(),
     holds = new Set();
+  // A fleet handoff can sign several shipments in one click. Capture the
+  // completed handoff (or resource adoption) alongside its final line plan.
+  let pendingChange;
+  function notify(label) {
+    if (!pendingChange) queueMicrotask(() => {
+      const reason = pendingChange;
+      pendingChange = undefined;
+      if (reason) changed(reason);
+    });
+    pendingChange = label;
+  }
+  function setHold(code, active) {
+    if (holds.has(code) === active) return;
+    if (active) holds.add(code);
+    else holds.delete(code);
+    receipts.clear();
+    notify(active ? "拦截原料批次 · " + code : "解除批次拦截 · " + code);
+  }
   $("biz-nav").innerHTML = tabs
     .map(
       ([label, symbol], i) =>
@@ -721,6 +765,7 @@ export function createDashboard({ read, adopt, replay, edit, toggleFeed }) {
       cfg.reservations = cfg.reservations.filter((r) => r.vehicle <= value);
     }
     if (page === 4 || page === 3) receipts.clear();
+    notify("调整" + tabs[page][0] + "参数");
     render();
   });
   view.addEventListener("focusout", (event) => {
@@ -762,6 +807,7 @@ export function createDashboard({ read, adopt, replay, edit, toggleFeed }) {
       if (!choice.allowed) return;
       cfg.vehicles = choice.vehicles;
       adopt({ workers: read().settings.workers, opening: choice.opening });
+      notify("采用供餐与车辆方案");
       return navigate(4);
     }
     if (data.edit !== undefined) {
@@ -787,19 +833,22 @@ export function createDashboard({ read, adopt, replay, edit, toggleFeed }) {
       return navigate(5);
     }
     if (data.apply !== undefined) {
-      return adopt(choices[data.apply]);
+      adopt(choices[data.apply]);
+      notify("采用打包排班");
+      return;
     } else if (data.mode) {
+      if (cfg.automatic === (data.mode === "best")) return;
       cfg.automatic = data.mode === "best";
       receipts.clear();
+      notify("切换车辆调度方式");
     } else if (data.lot) selection.lot = data.lot;
     else if (data.hold !== undefined && selection.lot) {
-      if (holds.has(selection.lot)) holds.delete(selection.lot);
-      else holds.add(selection.lot);
-      receipts.clear();
+      setHold(selection.lot, !holds.has(selection.lot));
     } else if (data.receive !== undefined) {
       const id = selection.id + "|" + data.receive;
       if (receipts.has(id)) receipts.delete(id);
       else receipts.set(id, null);
+      notify((receipts.has(id) ? "登记订单签收 · " : "撤销订单签收 · ") + selection.id);
     } else return;
     render();
   });
@@ -815,23 +864,32 @@ export function createDashboard({ read, adopt, replay, edit, toggleFeed }) {
       const index = order.shipments.findIndex(
         (shipment) => shipment.trip === number,
       );
-      if (index >= 0)
-        receipts.set(
-          order.id + "|" + index,
-          vehicle + " " + minute(signed) + " 已模拟签收",
-        );
+      if (index < 0) return;
+      const key = order.id + "|" + index;
+      const receipt = vehicle + " " + minute(signed) + " 已模拟签收";
+      if (receipts.get(key) === receipt) return;
+      receipts.set(key, receipt);
+      notify("登记配送签收 · " + vehicle);
     },
     setResources({ staff, vehicles, reservations }) {
-      Object.assign(cfg, { staff, vehicles, reservations });
+      Object.assign(cfg, { staff, vehicles, reservations: structuredClone(reservations) });
+      notify("调整排班与车辆资源");
     },
-    setHold(code, active) {
-      if (active) holds.add(code);
-      else holds.delete(code);
-      receipts.clear();
-    },
+    setHold,
     receipt(order, index) {
       const key = order.id + "|" + index;
       return receipts.has(key) ? (receipts.get(key) ?? "已模拟签收") : "待签收";
+    },
+    snapshotRecord() {
+      return { cfg: structuredClone(cfg), holds: [...holds], receipts: [...receipts] };
+    },
+    restore(record) {
+      cfg = restoreBudget(record?.cfg);
+      holds = new Set(record?.holds ?? []);
+      receipts = new Map(record?.receipts ?? []);
+      pendingChange = undefined;
+      selection.id = selection.lot = "";
+      if (dialog.open) navigate(page);
     },
     snapshot() {
       const { plan, settings, label, orders } = read();

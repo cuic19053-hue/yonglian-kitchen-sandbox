@@ -7,6 +7,7 @@ import {
   reviewTopics,
   reviewWork,
 } from "./floor-engine.js";
+import { openWorkspace } from "./workspace-store.js";
 import { createFloor } from "./floor-scene.js";
 import { clock, evidence } from "./engine.js";
 import business from "../data/business.json";
@@ -19,7 +20,8 @@ const originalOrder = evidence(business, sourceBatch, school).find(
 const originalInfo = business.batches[sourceBatch];
 
 const $ = (id) => document.getElementById(id),
-  key = "yl-floor-exercise-v1",
+  legacyKey = "yl-floor-exercise-v1",
+  cacheKey = "yl-floor-exercise-v2",
   limit = () => events.at(-1).at;
 const phases = {
   future: "尚未建单",
@@ -40,31 +42,148 @@ let events = [...db.events],
   timer = null,
   version = 0,
   online = false;
-try {
-  const saved = JSON.parse(localStorage.getItem(key) || "[]");
-  for (const x of saved) {
-    const next = appendWork(db, events, x.job, x.command, x.arg);
-    events = next;
-  }
-} catch {
-  events = [...db.events];
-  try {
-    localStorage.removeItem(key);
-  } catch {}
-}
-let commands =
-  events.length === db.events.length
-    ? []
-    : JSON.parse(localStorage.getItem(key));
+let commands = [],
+  base = null,
+  connected = false;
 time = limit();
-if (commands.length) {
-  selected = commands.at(-1).job;
-  const lastJob = db.jobs.find((j) => j.id === selected);
-  station = floorState(db, events, time, lastJob).station;
-  selection = -1;
-}
 const job = () => db.jobs.find((j) => j.id === selected),
   at = (j = job()) => floorState(db, events, time, j);
+const status = (text) => { $("save").textContent = text; };
+const store = openWorkspace("floor", status);
+
+function replay(list) {
+  if (!Array.isArray(list)) throw Error("交接命令格式无效");
+  return list.reduce((rows, x) => appendWork(db, rows, x.job, x.command, x.arg), [...db.events]);
+}
+
+function resume(list) {
+  events = replay(list);
+  commands = list;
+  time = limit();
+  selected = list.at(-1)?.job ?? db.jobs[0].id;
+  station = at().station;
+  selection = list.length ? -1 : job().boxes - 1;
+  stop();
+  $("feedback").textContent = "";
+  draw();
+  scene?.focus(station);
+}
+
+// The v1 log stays intact. The v2 copy also records the database state from
+// which offline work started, including an intentional reset to zero commands.
+function remember(pending = false) {
+  const record = JSON.stringify({ commands, base });
+  let keptInTab = false;
+  try {
+    // A second tab can update the shared cache before this draft reaches
+    // the database. Keep this tab's pending branch through its next reload.
+    if (pending) {
+      sessionStorage.setItem(cacheKey, record);
+      keptInTab = true;
+    } else sessionStorage.removeItem(cacheKey);
+  } catch {}
+  try {
+    localStorage.setItem(cacheKey, record);
+    return true;
+  } catch { return keptInTab; }
+}
+
+async function persist(label) {
+  const saving = commands;
+  const cached = remember(true);
+  if (connected) {
+    try {
+      await store.save({ commands: saving }, label);
+      if (commands === saving) {
+        base = saving;
+        remember();
+      }
+      return;
+    } catch (error) {
+      status((cached ? "记录已留在本机" : "记录仅在本页") + " · " + error.message);
+      return;
+    }
+  }
+  status(cached ? "已保存到本机，联网后刷新可同步" : "本机存储不可用，记录仅在本页");
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function continuation(start, next) {
+  return Array.isArray(start) && Array.isArray(next) && start.length <= next.length &&
+    same(start, next.slice(0, start.length));
+}
+
+function chooseRecord(remote) {
+  status("本机和数据库各有交接记录，请选择续办版本");
+  $("floor-conflict").hidden = false;
+  $("use-local").onclick = async () => {
+    $("floor-conflict").hidden = true;
+    base = remote;
+    await persist("续办本机交接记录");
+    unlock();
+  };
+  $("use-database").onclick = () => {
+    $("floor-conflict").hidden = true;
+    resume(remote);
+    base = remote;
+    remember();
+    status("已恢复数据库记录");
+    unlock();
+  };
+}
+
+async function loadRecord() {
+  let local, legacy = false, localError = false;
+  // Replay a whole candidate before replacing the live ledger. The v1 key
+  // can still be read when the newer cache is damaged or unavailable.
+  for (const [storage, key] of [["sessionStorage", cacheKey], ["localStorage", cacheKey], ["localStorage", legacyKey]]) {
+    try {
+      const raw = window[storage].getItem(key);
+      if (raw === null) continue;
+      legacy = key === legacyKey;
+      const record = legacy ? { commands: JSON.parse(raw), base: null } : JSON.parse(raw);
+      if (record.base !== null) replay(record.base);
+      resume(record.commands);
+      base = record.base;
+      local = record;
+      break;
+    } catch { localError = true; }
+  }
+
+  try {
+    const saved = await store.load();
+    const remote = saved === null ? null : saved.commands;
+    if (saved !== null) replay(remote);
+    connected = true;
+    const pending = local && !legacy && !same(base, commands);
+    // A previous flush may already have committed some of the offline log.
+    const partial = continuation(base ?? [], remote) && continuation(remote, commands);
+    if (remote !== null && same(remote, commands)) {
+      base = remote;
+      remember();
+    } else if (local && (remote === null || (pending && (same(remote, base) || partial)))) {
+      base = remote;
+      await persist(legacy ? "迁移本机交接记录" : "同步本机交接记录");
+    } else if (pending) {
+      chooseRecord(remote);
+      return;
+    } else if (remote !== null) {
+      resume(remote);
+      base = remote;
+      remember();
+    }
+  } catch (error) {
+    connected = false;
+    status((local ? "已恢复本机记录" : "本机练习") + " · " + error.message);
+  }
+  if (localError) $("feedback").textContent = "有本机交接记录无法读取，旧版原件已保留。";
+  unlock();
+}
+
+function unlock() {
+  $("floor-workspace").inert = false;
+  $("reset").disabled = false;
+}
 function el(tag, text, cl) {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
@@ -148,17 +267,12 @@ function act(type, arg) {
   if (time !== limit()) return;
   try {
     const newEvents = appendWork(db, events, selected, type, arg);
-    commands.push({ job: selected, command: type, arg });
+    commands = [...commands, { job: selected, command: type, arg }];
     events = newEvents;
     time = limit();
     station = at().station;
     stop();
-    try {
-      localStorage.setItem(key, JSON.stringify(commands));
-      $("save").textContent = "本机练习 · 已保存";
-    } catch {
-      $("save").textContent = "本次练习 · 当前页面保存";
-    }
+    void persist(selected + " · " + operations[events.at(-1).type]);
     draw();
     scene?.focus(station);
     $("feedback").textContent =
@@ -492,23 +606,12 @@ $("play").onclick = () => {
   }, 450);
 };
 $("reset").onclick = () => {
-  stop();
-  events = [...db.events];
-  commands = [];
-  try {
-    localStorage.removeItem(key);
-  } catch {}
-  selected = db.jobs[0].id;
-  station = "site";
-  selection = db.jobs[0].boxes - 1;
-  time = limit();
-  $("feedback").textContent = "";
-  $("save").textContent = "本机模拟练习";
+  resume([]);
   scene?.home();
-  draw();
+  void persist("重置交接练习");
 };
-$("save").textContent = commands.length ? "本机练习 · 已恢复" : "本机模拟练习";
 draw();
+void loadRecord();
 if (["localhost", "127.0.0.1"].includes(location.hostname))
   fetch("/api/status")
     .then((r) => r.json())

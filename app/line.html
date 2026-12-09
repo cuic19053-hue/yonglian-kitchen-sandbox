@@ -295,12 +295,15 @@
             <strong>自定义上传</strong
             ><a id="template" download="永联午餐订单模板.csv">下载模板</a>
           </div>
+          <p class="file-hint">上传的订单原件、订单来源和推演进度会存入本项目数据库，刷新后可接续。</p>
           <input type="file" id="upload" accept=".xlsx,.csv,.json" hidden />
           <button id="pick-orders"><i data-i="files"></i>选择订单文件</button>
           <p class="file-hint">
             XLSX 首张表、CSV 或 JSON，最多 5 MB。上传整餐订单，须含「份数」或
-            quantity。仅在本机解析。
+            quantity。
           </p>
+          <a id="source-original" hidden>下载订单原件</a>
+          <div id="line-workspace"></div>
           <p id="import-error" role="alert" hidden></p>
         </section>
         <section id="settings">

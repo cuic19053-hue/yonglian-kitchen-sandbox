@@ -1142,3 +1142,7 @@ dialog .primary {
   #file-order .action-footer { gap: 6px; }
   #file-order .action-footer .primary { min-width: 0; padding-inline: 7px; }
 }
+
+.workspace-note { color: #465f54; font-size: 13px; }
+.workspace-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.workspace-controls select { max-width: 100%; }

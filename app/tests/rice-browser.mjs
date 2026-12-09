@@ -86,14 +86,16 @@ function workbook(rows) {
 async function upload(page, slot, name, rows) {
   const xlsx = name.endsWith(".xlsx");
   const input = page.getByLabel(slot, { exact: true });
+  const bytes = xlsx ? workbook(rows) : Buffer.from("\uFEFF" + Papa.unparse(rows));
   await input.setInputFiles({
     name,
     mimeType: xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv",
-    buffer: xlsx ? workbook(rows) : Buffer.from("\uFEFF" + Papa.unparse(rows)),
+    buffer: bytes,
   });
   const card = page.locator(".ri-slot").filter({ has: input });
   await card.locator(".ri-file-status").filter({ hasText: "本地文件" }).waitFor();
   assert.equal(await card.locator(".ri-filename").innerText(), name);
+  return bytes;
 }
 
 async function exportTable(page, selector, filename) {
@@ -324,3 +326,74 @@ for (const [width, height] of [[1280, 720], [1024, 768]]) {
     assert.equal(await page.evaluate(() => window.scrollY), 0);
   });
 }
+
+test("database restores the three originals, a replacement draft and the earlier handover independently", async t => {
+  const page = await openRice(t);
+  const saved = () => page.locator("[data-workspace-status]").first().filter({ hasText: "已保存到数据库" }).waitFor({ state: "attached" });
+  const writes = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && request.url().endsWith("/rice/snapshot")) writes.push(request.postDataJSON());
+  });
+  await page.locator("#open-import").click();
+  const disclosure = page.getByText(/上传的三表原件.*本项目数据库/);
+  assert.ok(await disclosure.isVisible());
+  await upload(page, "变更前订单", "前.csv", beforeRows);
+  const original = await upload(page, "变更后订单", "后.xlsx", afterRows);
+  await upload(page, "备货记录", "拣.csv", prepRows);
+  await page.locator(".ri-apply").click();
+  await page.locator("#file-confirm").click();
+  await saved();
+  await page.locator("#open-import").click();
+  await upload(page, "备货记录", "下一单.csv", [prepHeader, [orderId, "010", "P-99", ...oldRice, 1]]);
+  await saved();
+  const beforeReload = writes.length;
+  await page.reload();
+  await page.locator(".ri-status").filter({ hasText: "核对通过" }).waitFor();
+  assert.equal(writes.length, beforeReload);
+  assert.equal((await exportRow(page)).已拣, "1");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator(".ri-slot").nth(1).getByRole("button", { name: "下载原件" }).click(),
+  ]);
+  assert.equal(download.suggestedFilename(), "后.xlsx");
+  assert.deepEqual(await buffer(await download.createReadStream()), original);
+  await page.locator(".ri-close").click();
+  assert.equal(await page.locator("#file-confirm").innerText(), "确认补拣 65 袋");
+  assert.match(await page.locator("#file-evidence").innerText(), /拣.csv/);
+  await page.locator("#open-import").click();
+  await page.getByRole("button", { name: "查看历史" }).click();
+  const select = page.getByLabel("历史版本");
+  await select.selectOption(await select.locator("option").filter({ hasText: "载入交接单" }).first().getAttribute("value"));
+  const beforeHistory = writes.length;
+  await page.getByRole("button", { name: "打开版本" }).click();
+  await page.locator(".ri-close").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#file-confirm").innerText(), "确认退库 20 袋");
+  assert.equal(writes.length, beforeHistory);
+  await page.locator("#file-confirm").click();
+  await saved();
+  assert.match(writes.at(-1).label, /仓库交接/);
+});
+
+test("late upload cannot replace a newly selected sample and an unsaved original remains usable", async t => {
+  const page = await openRice(t);
+  await page.locator("#open-import").click();
+  let release, started;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const intercepted = new Promise(resolve => { started = resolve; });
+  const route = "**/api/workspaces/rice/files";
+  await page.route(route, async request => {
+    started();
+    await waiting;
+    await request.fulfill({ status: 503, json: { error: "测试离线" } });
+  });
+  await page.getByLabel("变更前订单", { exact: true }).setInputFiles({ name: "过期.csv", mimeType: "text/csv", buffer: Buffer.from("a") });
+  await intercepted;
+  await page.getByRole("button", { name: "多行仓库交接", exact: true }).click();
+  const failed = page.waitForResponse(r => r.url().endsWith("/rice/files") && r.status() === 503);
+  release();
+  await failed;
+  assert.match(await page.locator(".ri-filename").first().innerText(), /合成-多行交接/);
+  await upload(page, "变更前订单", "离线.csv", beforeRows);
+  assert.match(await page.locator(".ri-file-status").first().innerText(), /原件未保存/);
+  assert.ok(await page.locator(".ri-slot").first().getByRole("button", { name: "下载原件" }).isVisible());
+});

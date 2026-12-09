@@ -131,7 +131,7 @@ function linkedEvidence(line, zone, stage) {
   return ["关联备货单", items.length ? items : ["本行没有关联的已拣记录。"]];
 }
 
-export function createFileView({ world, onExit, onReview, stepButtons }) {
+export function createFileView({ world, onExit, onReview, stepButtons, onChange }) {
   let report = null,
     lineIndex = 0,
     viewed = 2,
@@ -139,9 +139,10 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
   let progress = [],
     fingerprint = "",
     origin = "";
+  let applied = null;
   const line = () => report.lines[lineIndex];
-  function exportHandover(data, label) {
-    const stages = data === report || JSON.stringify([data, label]) === fingerprint ? progress : [];
+  function exportHandover(data, label, inputs) {
+    const stages = data === report || JSON.stringify([data, label, inputs]) === fingerprint ? progress : [];
     downloadRows(handoverRows(data, stages, label), "仓库交接清单.csv");
   }
 
@@ -186,6 +187,7 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
     viewed = progress[i];
     zone = "dock";
     draw();
+    onChange("切换交接行 · " + line().id);
   }
 
   function draw() {
@@ -291,6 +293,7 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
     zone = "dock";
     draw();
     $("announce").textContent = $("file-title").textContent;
+    onChange("仓库交接 · 行 " + line().id + " · " + fileNodes[viewed]);
   };
   $("file-review").onclick = onReview;
   $("exit-file").onclick = onExit;
@@ -300,29 +303,44 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
       return Boolean(report);
     },
     exportHandover,
-    apply(result, label) {
+    snapshot() {
+      return applied && { ...applied, active: Boolean(report), progress: [...progress], lineIndex, viewed, zone };
+    },
+    apply(result, label, inputs, saved) {
       if (result.blocked || !result.lines.some(row => !row.blocked)) return;
-      const key = JSON.stringify([result, label]);
-      if (key !== fingerprint) {
+      const key = JSON.stringify([result, label, inputs]);
+      if (saved) {
+        progress = [...saved.progress];
+        lineIndex = saved.lineIndex;
+      } else if (key !== fingerprint) {
         progress = result.lines.map(() => 2);
         lineIndex = result.lines.findIndex(row => nextFileStage(row, 2) !== null);
         if (lineIndex < 0) lineIndex = result.lines.findIndex(row => !row.blocked);
       }
       report = result;
       origin = label;
+      applied = { result, label, inputs };
       fingerprint = key;
       $("file-order-id").textContent = "订单 " + report.orderId;
       $("file-origin").textContent = label + " · 共 " + report.lines.length + " 行";
       showReviewRows();
       updateQueue();
-      selectLine(lineIndex);
+      viewed = saved?.viewed ?? progress[lineIndex];
+      zone = saved?.zone ?? "dock";
+      draw();
+      if (saved?.active === false) report = null;
     },
-    clear() {
+    clear(forget = false) {
       report = null;
+      if (forget || !applied?.inputs) {
+        applied = null;
+        fingerprint = "";
+      }
     },
     selectZone(value) {
       zone = value;
       draw();
+      onChange("查看交接货位");
     },
     goTo(stage) {
       let target = Math.min(progress[lineIndex], stage);
@@ -331,6 +349,7 @@ export function createFileView({ world, onExit, onReview, stepButtons }) {
       viewed = target;
       zone = "dock";
       draw();
+      onChange("查看交接节点 · " + fileNodes[viewed]);
     },
   };
 }

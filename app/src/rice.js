@@ -1,3 +1,4 @@
+import { createWorkspacePanel } from "./kitchen-workspace-ui.js";
 import { createRiceScene } from "./rice-scene.js";
 import { createFileView } from "./rice-file-view.js";
 import { createRiceImport } from "./rice-import.js";
@@ -16,7 +17,8 @@ let draftQuantity = String(order.replacement);
 let viewed = order.live;
 let selected = "dock";
 let camera = "overview";
-let fileView;
+let fileView, importer, workspace;
+const changed = label => workspace?.save(label);
 paintIcons();
 
 function evidenceFor(zone, state) {
@@ -61,6 +63,7 @@ function selectZone(zone) {
   if (fileView?.active) return fileView.selectZone(zone);
   selected = zone;
   render();
+  changed("查看仓库货位");
 }
 
 function fallbackView(host) {
@@ -134,6 +137,7 @@ function goTo(stage) {
   viewed = Math.min(order.live, stage);
   selected = "dock";
   render();
+  changed("仓库节点 · " + events[viewed].title);
 }
 
 function operationDetails(state) {
@@ -214,6 +218,10 @@ function render() {
       $("new-quantity").innerHTML =
         '<input id="edit-quantity" type="number" aria-label="拟改普通大米袋数" min="1" max="90" step="1" required /> <small>袋</small>';
       $("edit-quantity").value = draftQuantity;
+      $("edit-quantity").oninput = event => {
+        draftQuantity = event.target.value;
+        changed("编辑改单数量");
+      };
     }
   } else {
     $("new-quantity").innerHTML = `${order.replacement} <small>袋</small>`;
@@ -258,6 +266,7 @@ function restart(next) {
   $("new-quantity").replaceChildren();
   setView("overview");
   render();
+  changed("重新开始仓库演示");
 }
 
 $("scrub").addEventListener("input", (event) =>
@@ -287,18 +296,22 @@ function setView(mode) {
   });
 }
 document.querySelectorAll("[data-view]").forEach((button) => {
-  button.onclick = () => setView(button.dataset.view);
+  button.onclick = () => { setView(button.dataset.view); changed("切换仓库视角"); };
 });
-$("reset-view").onclick = () => setView("overview");
+$("reset-view").onclick = () => { setView("overview"); changed("复位仓库视角"); };
 
+const settingsFields = ["old-count", "new-count", "unit-value"];
 $("configure").onclick = () => {
   $("old-count").value = order.staged;
   $("new-count").value = order.replacement;
   $("unit-value").value = order.unitValue;
   $("settings").showModal();
+  changed("打开仓库演示设置");
 };
+$("settings-form").oninput = () => changed("编辑仓库演示设置");
 $("settings-form").onsubmit = (event) => {
   event.preventDefault();
+  $("settings").close();
   restart(
     startCase(
       $("old-count").valueAsNumber,
@@ -306,12 +319,20 @@ $("settings-form").onsubmit = (event) => {
       $("unit-value").valueAsNumber,
     ),
   );
-  $("settings").close();
 };
 $("source").onclick = () => $("source-note").showModal();
 document.querySelectorAll("dialog .dismiss").forEach((button) => {
-  button.onclick = () => button.closest("dialog").close();
+  button.onclick = () => {
+    const dialog = button.closest("dialog");
+    dialog.close();
+    if (dialog.id === "settings") changed("关闭仓库演示设置");
+  };
 });
+$("settings").oncancel = event => {
+  event.preventDefault();
+  $("settings").close();
+  changed("关闭仓库演示设置");
+};
 $("old-count").max = scenario.originalQuantity;
 $("new-count").max = scenario.replacementStock;
 
@@ -344,27 +365,70 @@ function switchMode(fileMode) {
   }
 }
 function exitFiles() {
-  if (!fileView.active) return;
+  if (!fileView.active) {
+    changed("返回手动演示");
+    return;
+  }
   fileView.clear();
   switchMode(false);
   setView("overview");
   render();
+  changed("返回手动演示");
 }
 fileView = createFileView({
   world,
   stepButtons,
   onExit: exitFiles,
+  onChange: changed,
   onReview: () => $("open-import").click(),
 });
 render();
-createRiceImport({
-  initialSample: ({ "school-change": "change", "multi-line": "multi" })[new URLSearchParams(location.search).get("case")],
-  onHandover: (report, label) => fileView.exportHandover(report, label),
+importer = createRiceImport({
+  workspace: () => workspace,
+  onChange: changed,
+  onHandover: (report, label) => fileView.exportHandover(report, label, importer.snapshot()?.slots ?? null),
   onApply(result, label) {
     if (result.blocked || !result.lines.some((line) => !line.blocked)) return;
     switchMode(true);
     setView("overview");
-    fileView.apply(result, label);
+    fileView.apply(result, label, importer.snapshot()?.slots ?? null);
+    changed("载入交接单 · " + result.orderId);
   },
   onExit: exitFiles,
 });
+
+const initialCase = new URLSearchParams(location.search).get("case");
+importer.startSample(({ "school-change": "change", "multi-line": "multi" })[initialCase]);
+workspace = createWorkspacePanel("rice", $("rice-workspace"), () => {
+  const draft = importer.snapshot();
+  const handover = fileView.snapshot();
+  if (!draft || (handover && !handover.inputs)) {
+    workspace.status("原件尚未保存，当前操作可在本页继续");
+    return null;
+  }
+  const settingsDraft = $("settings").open
+    ? Object.fromEntries(settingsFields.map(id => [id, $(id).value]))
+    : null;
+  return { order, draftQuantity, viewed, selected, camera, draft, handover, settingsDraft };
+}, async saved => {
+  if ($("settings").open) $("settings").close();
+  await importer.restore(saved.draft);
+  order = saved.order;
+  draftQuantity = saved.draftQuantity;
+  viewed = saved.viewed;
+  selected = saved.selected;
+  fileView.clear(true);
+  const handover = saved.handover;
+  if (handover) fileView.apply(handover.result, handover.label, handover.inputs, handover);
+  switchMode(fileView.active);
+  setView(saved.camera);
+  if (!fileView.active) {
+    $("new-quantity").replaceChildren();
+    render();
+    if (saved.settingsDraft) {
+      for (const id of settingsFields) $(id).value = saved.settingsDraft[id];
+      $("settings").showModal();
+    }
+  }
+});
+workspace.load();

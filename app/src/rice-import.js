@@ -215,17 +215,18 @@ function lineView(line, importBlocked) {
   return article;
 }
 
-export function createRiceImport({ onApply, onExit, onHandover, initialSample }) {
+export function createRiceImport({ onApply, onExit, onHandover, onChange, workspace }) {
   const style = el("style", "", styles);
   document.head.append(style);
   const dialog = el("dialog", "rice-import");
   dialog.setAttribute("aria-labelledby", "rice-import-title");
   dialog.innerHTML = `
     <header class="ri-header">
-      <div><h2 id="rice-import-title">订单变更核对</h2><p>对照两版订单与已拣记录。文件仅在本机浏览器中读取。</p></div>
+      <div><h2 id="rice-import-title">订单变更核对</h2><p>对照两版订单与已拣记录。上传的三表原件、核对和交接进度会存入本项目数据库，刷新后可接续。</p></div>
       <button class="ri-close" type="button" aria-label="关闭核对面板">关闭</button>
     </header>
     <div class="ri-body">
+      <div id="rice-workspace"></div>
       <section class="ri-samples" aria-label="合成示例"><strong>合成示例</strong><div></div></section>
       <section aria-labelledby="ri-files-title">
         <h3 id="ri-files-title">核对文件</h3>
@@ -272,7 +273,7 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
     if (slot.error) return slot.error;
     if (!slot.file) return "";
     const origin = slot.sample ? "合成示例" : "本地文件";
-    return origin + (/\.xlsx$/i.test(slot.name) ? " · 第一张工作表" : " · CSV");
+    return (slot.unsaved ? "原件未保存 · " : "") + origin + (/\.xlsx$/i.test(slot.name) ? " · 第一张工作表" : " · CSV");
   }
 
   let exportRows = [];
@@ -303,6 +304,7 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
       view.note.textContent = fileStatus(slot);
       view.note.classList.toggle("ri-warning", Boolean(slot.error));
       view.remove.hidden = !slot.name;
+      view.original.hidden = !slot.blob;
       view.choose.textContent = slot.name ? "更换文件" : "选择文件";
       const template = templates[key];
       view.download.download = template.name;
@@ -410,6 +412,11 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
     }
   }
 
+  function slotEntry(slot) {
+    if (slot.ref) return { ref: slot.ref };
+    if (slot.sample) return { sample: selectedSample };
+    return slot.loading ? slot.previous : null;
+  }
   const emptySlot = () => ({
     name: "",
     file: null,
@@ -434,33 +441,58 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
       activeSample = null;
       state[key] = emptySlot();
       refresh();
+      onChange("移除" + title);
       choose.focus();
     });
     remove.setAttribute("aria-label", "移除" + title);
     const download = el("a", "ri-template", "下载示例 CSV");
     download.setAttribute("aria-label", "下载" + title + "示例 CSV");
-    controls.append(choose, remove);
+    const original = button("下载原件", "ri-template", () => {
+      const blob = state[key].blob;
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = blob.name;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    controls.append(choose, remove, original);
     card.append(el("h4", "", title), name, note, input, controls, download);
     find(".ri-slots").append(card);
-    views[key] = { name, note, choose, remove, download };
+    views[key] = { name, note, choose, remove, download, original };
     input.addEventListener("change", async () => {
       const [file] = input.files;
       input.value = "";
       if (!file) return;
-      const pending = { ...emptySlot(), name: file.name, loading: true };
+      const pending = {
+        ...emptySlot(), name: file.name, loading: true, previous: slotEntry(state[key]),
+      };
       activeSample = null;
       state[key] = pending;
       refresh();
       try {
-        pending.file = await readUpload(file);
-      } catch (error) {
-        pending.error = error.message || "文件读取失败，请重新选择。";
+        pending.ref = await workspace().store.putFile(file);
+      } catch {
+        pending.unsaved = true;
       }
-      // Replacing a file, clearing the slot or loading a sample supersedes this read.
       if (state[key] !== pending) return;
-      pending.loading = false;
+      await parseSlot(pending, file);
+      if (state[key] !== pending) return;
       refresh();
+      onChange("导入" + title + " · " + file.name);
     });
+  }
+
+  async function parseSlot(slot, file) {
+    slot.blob = file;
+    try {
+      slot.file = await readUpload(file);
+    } catch (error) {
+      slot.error = error.message || "文件读取失败，请重新选择。";
+    } finally {
+      slot.loading = false;
+    }
   }
 
   function selectSample(kind) {
@@ -473,6 +505,7 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
       state[key] = { ...state[key], file, name: file.name, sample: true };
     }
     refresh();
+    onChange("载入示例 · " + samples.get(kind));
   }
 
   for (const [kind, label] of samples) {
@@ -481,7 +514,12 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
     find(".ri-samples > div").append(node);
   }
 
-  find(".ri-close").addEventListener("click", () => dialog.close());
+  dialog.oncancel = event => {
+    event.preventDefault();
+    dialog.close();
+    onChange("关闭三表明细");
+  };
+  find(".ri-close").addEventListener("click", () => { dialog.close(); onChange("关闭三表明细"); });
   find(".ri-footer .ri-secondary").addEventListener("click", () => {
     dialog.close();
     onExit();
@@ -493,13 +531,51 @@ export function createRiceImport({ onApply, onExit, onHandover, initialSample })
   });
   document
     .getElementById("open-import")
-    .addEventListener("click", () => dialog.showModal());
+    .addEventListener("click", () => { dialog.showModal(); onChange("查看三表明细"); });
   document.getElementById("try-multi").onclick = () => {
     selectSample("multi");
     if (result) onApply(result, sourceLabel());
   };
-  if (initialSample && samples.has(initialSample)) {
-    selectSample(initialSample);
-    if (result) onApply(result, sourceLabel());
-  } else refresh();
+  refresh();
+
+  return {
+    startSample(kind) {
+      if (!samples.has(kind)) return;
+      selectSample(kind);
+      if (result) onApply(result, sourceLabel());
+    },
+    snapshot() {
+      if (Object.values(state).some(slot => slot.unsaved)) return null;
+      return {
+        selectedSample, activeSample, open: dialog.open,
+        slots: Object.fromEntries(slots.map(({ key }) => [key, slotEntry(state[key])])),
+      };
+    },
+    async restore(saved) {
+      const restored = await Promise.all(slots.map(async ({ key }) => {
+        const entry = saved.slots[key];
+        const slot = emptySlot();
+        if (samples.has(entry?.sample)) {
+          slot.file = sampleFiles(entry.sample)[key];
+          slot.name = slot.file.name;
+          slot.sample = true;
+        } else if (entry?.ref) {
+          slot.ref = entry.ref;
+          slot.name = entry.ref.name;
+          try {
+            await parseSlot(slot, await workspace().store.getFile(entry.ref));
+          } catch {
+            slot.error = "原件读取失败，请重新打开记录或更换文件。";
+          }
+        }
+        return [key, slot];
+      }));
+      selectedSample = samples.has(saved.selectedSample) ? saved.selectedSample : "change";
+      activeSample = saved.activeSample;
+      Object.assign(state, Object.fromEntries(restored));
+      refresh();
+      if (saved.open && !dialog.open) dialog.showModal();
+      if (!saved.open && dialog.open) dialog.close();
+    },
+  };
 }

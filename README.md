@@ -12,6 +12,6 @@
 
 在 [app/](app/README.md) 目录执行 `npm ci`、`npm test`、`npm run pages:stage`、`npm start`，再打开[本机仓库演示](http://127.0.0.1:4186/rice.html?case=school-change)。服务启动后可用 `npm run test:rice` 复测学校改单。
 
-此仓库托管 GitHub Pages 的静态演示文件。第三方素材与依赖许可见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
+仓库、接单和交接现场使用本项目的云端 SQLite 工作区存档。原件和处理进度保存后，同一浏览器刷新可继续。前端由 GitHub Pages 托管，开发和数据目录见 [app/README.md](app/README.md)。第三方素材与依赖许可见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
 
 [赛前选题试验台](https://cuic19053-hue.github.io/yonglian-kitchen-sandbox/lab.html) 提供钢材精整插单、园区叉车错峰充电和团餐周转箱回收三个交互样例。页面可切换方案、修改约束并核对计算记录。案例灵感来自飞书 AI 先锋全国大赛，所有业务参数及推演结果均为合成演示。

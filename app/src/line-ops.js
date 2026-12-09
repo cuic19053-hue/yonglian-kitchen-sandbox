@@ -72,6 +72,10 @@ const reportTypes = [
   ],
 ];
 const $ = (id) => document.getElementById("ops-" + id);
+const defaultParams = {
+  leftovers: 0, disposal: 0.5, penalty: 3, month: 22, year: 250,
+  actualCost: "", actualSales: "",
+};
 
 export function createOperations({
   dashboard,
@@ -80,6 +84,7 @@ export function createOperations({
   accept,
   emergency,
   refresh,
+  changed = () => {},
 }) {
   const style = document.createElement("style");
   style.textContent = css;
@@ -101,13 +106,7 @@ export function createOperations({
     issues = [],
     recalls = [],
     temps = [];
-  let params = {
-    leftovers: 0,
-    disposal: 0.5,
-    penalty: 3,
-    month: 22,
-    year: 250,
-  };
+  let params = { ...defaultParams };
   const riskSettings = { drop: 5, delay: 2, expanded: false };
   const pending = () => issues.filter((i) => i.status !== "已关闭").length;
   const remaining = () => tasks.filter((t) => t.status !== "已完成").length;
@@ -780,6 +779,38 @@ export function createOperations({
     riskSettings.delay = 2;
     ctx = null;
   }
+  function snapshotRecord() {
+    // A fault refers to a live task object. JSON only retains the task index.
+    return structuredClone({
+      orderKey, planKey, issued, params, temps, recalls,
+      tasks: tasks.map(({ owner, status, previous }) => ({ owner, status, previous })),
+      issues: issues.map(({ task, ...issue }) => ({ ...issue, taskIndex: tasks.indexOf(task) })),
+    });
+  }
+  function restore(record) {
+    reset();
+    params = { ...defaultParams };
+    sync();
+    if (record?.orderKey === orderKey) {
+      const saved = structuredClone(record);
+      params = { ...params, ...saved.params };
+      temps = saved.temps ?? [];
+      recalls = saved.recalls ?? [];
+      const samePlan = saved.planKey === planKey && saved.tasks?.length === tasks.length;
+      if (samePlan) {
+        issued = saved.issued;
+        tasks.forEach((task, i) => {
+          const { owner, status, previous } = saved.tasks[i];
+          Object.assign(task, { owner, status, previous });
+        });
+      }
+      issues = (saved.issues ?? []).map(({ taskIndex, ...issue }) => ({
+        ...issue, task: samePlan ? tasks[taskIndex] ?? null : null,
+      }));
+    }
+    if (dialog.open) render();
+    else paintRail();
+  }
   function updateHold(code, active) {
     dashboard.setHold(code, active);
     invalidate();
@@ -823,6 +854,7 @@ export function createOperations({
       ["temp", "limit", "inspector"].forEach(
         (key, i) => (field(key).value = values[i]),
       );
+      changed("登记批次测温 · " + lot);
       return;
     }
     const held = ctx.holds.has(lot);
@@ -857,6 +889,7 @@ export function createOperations({
       issues[0].code = lot;
     }
     updateHold(lot, !held);
+    changed((held ? "复核解除召回 · " : "登记批次召回 · ") + lot);
     render(
       "trace",
       held
@@ -876,6 +909,7 @@ export function createOperations({
         return message("所有任务都需指定经办人。");
       issued = true;
       for (const t of tasks) t.status = "待接单";
+      changed("下发班组任务 · " + tasks.length + " 项");
       return render(
         "tasks",
         "负责人已确认，本轮模拟下发 " + tasks.length + " 项。",
@@ -901,6 +935,7 @@ export function createOperations({
       ];
     }
     render("tasks", task.title + " · " + task.status + " · " + now());
+    changed(task.title + " · " + task.status);
   }
   function execute(key, index) {
     if (Object.hasOwn(pages, key)) return render(key);
@@ -970,6 +1005,7 @@ export function createOperations({
         solution,
         question,
       );
+      changed("登记异常 · " + type);
       return render("alerts", "已登记 " + type + "，等待责任人接手。");
     }
     if (key === "resolve") {
@@ -977,6 +1013,7 @@ export function createOperations({
       item.status = item.status === "待处理" ? "处理中" : "已关闭";
       if (item.status === "已关闭" && item.task && tasks.includes(item.task))
         item.task.status = item.task.previous;
+      changed(item.type + " · " + item.status);
       return render("alerts", item.type + " · " + item.status + " · " + now());
     }
   }
@@ -1000,6 +1037,9 @@ export function createOperations({
     if (tab === "value") economics();
   });
   body.addEventListener("change", (e) => {
+    if (e.target.dataset.owner !== undefined) changed("调整任务经办人");
+    if (tab === "value" && [...body.querySelectorAll("input")].every(el => el.validity.valid))
+      changed("更新本餐经营测算");
     if (e.target.name === "batch") {
       lot = summary.result.batches[Number(e.target.value)].code;
       render("trace");
@@ -1035,11 +1075,14 @@ export function createOperations({
       "已模拟改派 " + replacement.vehicle + " · 延后 " + delay + " 分钟",
     );
     paintRail();
+    changed("登记车辆故障 · " + original.vehicle);
   }
   return {
     sync,
     invalidate,
     reset,
+    snapshotRecord,
+    restore,
     vehicleFailure,
     get active() {
       return dialog.open;

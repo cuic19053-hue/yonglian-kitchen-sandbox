@@ -1,3 +1,4 @@
+import { handleWorkspace } from "./backend/local.mjs";
 import http from "node:http";
 import { simulatedOrders } from "./src/line-feed.js";
 import { readFile } from "node:fs/promises";
@@ -338,6 +339,7 @@ http
       const path = decodeURIComponent(
         new URL(req.url, "http://localhost").pathname,
       );
+      if (path.startsWith("/api/workspaces/")) return await handleWorkspace(req, res);
       if (path === "/api/line-orders" && req.method === "GET") {
         const step = Number(
           new URL(req.url, "http://localhost").searchParams.get("step"),

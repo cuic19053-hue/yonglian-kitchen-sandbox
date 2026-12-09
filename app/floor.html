@@ -13,7 +13,7 @@
       <strong><i>▧</i> 永联央厨</strong>
       <div>
         <span class="mock">模拟演示</span><a href="./show.html">午餐剧场 ↗</a
-        ><button id="reset">重置练习</button>
+        ><button id="reset" disabled>重置练习</button>
       </div>
     </header>
     <main>
@@ -22,9 +22,13 @@
           <small>张家港　/　团餐配送</small>
           <h1>交接现场</h1>
         </div>
-        <span id="save"></span>
+        <span id="save" role="status">正在读取交接记录…</span>
       </div>
-      <div class="workspace">
+      <div id="floor-conflict" hidden>
+        <button id="use-local">续办本机记录</button>
+        <button id="use-database">续办数据库记录</button>
+      </div>
+      <div class="workspace" id="floor-workspace" inert>
         <div class="left">
           <section
             id="scene"

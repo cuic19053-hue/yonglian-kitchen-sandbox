@@ -1,3 +1,4 @@
+import { createWorkspacePanel } from "./kitchen-workspace-ui.js";
 import { paintIcons, icon } from "./icons.js";
 import {
   compareOpenings,
@@ -24,6 +25,8 @@ import { createLine } from "./line-scene.js";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toLocaleString("en-US");
+let workspace;
+const changed = label => workspace?.save(label);
 let end = 0;
 let settings = { ...defaults };
 const speedOptions = [60, 120, 300, 15];
@@ -57,6 +60,7 @@ const source = createOrderSource(
     draw();
   },
   () =>
+    !workspace?.reading &&
     !duel &&
     !trialView &&
     !dashboard.reviewing &&
@@ -65,8 +69,10 @@ const source = createOrderSource(
     !ops.active &&
     demoStart === null &&
     $("tracking").hidden,
+  () => workspace,
 );
 const dashboard = createDashboard({
+  changed,
   read: () => ({
     plan: plans[selected],
     plans,
@@ -114,6 +120,7 @@ const trace = createTrace(scene, () => {
   scene?.view(focus);
 });
 const ops = createOperations({
+  changed,
   dashboard,
   read: () => ({ plan: plans[selected], opening, inspect }),
   prepare() {
@@ -341,6 +348,7 @@ function changeOpening(t) {
   selected = 1;
   planOrders(search.base.demand);
   draw();
+  changed("调整开台时间");
 }
 $("opening").onchange = (e) => changeOpening(Number(e.target.value));
 $("earlier").onclick = () => changeOpening(opening - 60);
@@ -753,6 +761,7 @@ function jump(t) {
   stop();
   time = Math.max(0, Math.min(t, end));
   draw();
+  changed("调整推演时间");
 }
 function updateTimeline(finish) {
   const next = Math.max(5400, Math.ceil(finish / 1800) * 1800);
@@ -792,6 +801,7 @@ function adjust(n) {
   stop();
   planOrders(n);
   draw();
+  changed("调整手动订单量");
 }
 for (const [key, [min, max]] of Object.entries({
   ...limits,
@@ -812,6 +822,7 @@ for (const [key, [min, max]] of Object.entries({
     settings = { ...settings, [key]: n };
     planOrders(search.base.demand);
     draw();
+    changed("调整生产参数");
   };
   input.onblur = () => {
     input.value = key === "order-count" ? search.base.demand : settings[key];
@@ -827,6 +838,7 @@ function choose(i) {
   selected = i;
   dashboard.refresh();
   draw();
+  changed("选择生产方案");
 }
 $("base").onclick = () => choose(0);
 $("plus").onclick = () => choose(1);
@@ -881,6 +893,7 @@ const modelReady =
         })
         .catch(() => {});
 const response = createResponse({
+  changed,
   snapshot: () => ({ ...dashboard.snapshot(), time: Math.floor(time) }),
   model: async () => {
     await modelReady;
@@ -1080,6 +1093,7 @@ async function ask(text) {
     focus = cmd.extra !== undefined ? 2 : -1;
     scene?.view(focus);
     draw();
+    changed("应用订单推演指令");
   }
   // Questions with a hypothetical order use a snapshot without mutating the scene.
   const scenario =
@@ -1146,7 +1160,17 @@ function play() {
   $("play").setAttribute("aria-label", "暂停时间轴");
   draw();
 }
-$("play").onclick = play;
+$("play").onclick = () => {
+  play();
+  changed(playing ? "播放生产时间轴" : "暂停生产时间轴");
+};
+function savePlaybackPosition() {
+  if (playing && !duel && !trialView) changed("记录生产时间轴进度");
+}
+window.addEventListener("pagehide", savePlaybackPosition);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) savePlaybackPosition();
+});
 $("speed").onclick = () => {
   speed = (speed + 1) % speedOptions.length;
   $("speed").textContent = speedOptions[speed] + "×";
@@ -1154,6 +1178,7 @@ $("speed").onclick = () => {
 $("reset").onclick = () => {
   dashboard.reset();
   ops.reset();
+  response.restore(null);
   source.manual();
   settings = { ...defaults };
   stop();
@@ -1168,6 +1193,7 @@ $("reset").onclick = () => {
   time = 2280;
   planOrders(1300);
   selectView(-1);
+  changed("重置产线推演");
 };
 $("full").onclick = async () => {
   try {
@@ -1392,8 +1418,10 @@ function step(now) {
         until,
         time + ((now - lastFrame) * (duel?.rate ?? speedOptions[speed])) / 1000,
       );
-      if (time >= until) stop();
-      else draw();
+      if (time >= until) {
+        stop();
+        if (!duel && !trialView) changed("生产时间轴播放结束");
+      } else draw();
     }
     lastFrame = now;
   }
@@ -1402,10 +1430,39 @@ function step(now) {
 planOrders(1300);
 draw();
 new ResizeObserver(graphDraw).observe(graph);
-if (new URLSearchParams(location.search).get("competition") === "1")
-  $("showcase").click();
-else if (new URLSearchParams(location.search).get("incident") === "1")
-  emergency();
-else if (new URLSearchParams(location.search).get("pitch") === "1")
-  $("demo").click();
+workspace = createWorkspacePanel("line", $("line-workspace"), () => {
+  const feed = source.snapshot();
+  if (!feed) {
+    workspace.status("订单原件未保存，当前操作可在本页继续");
+    return null;
+  }
+  return {
+    feed, dashboard: dashboard.snapshotRecord(), operations: ops.snapshotRecord(),
+    incident: response.snapshotRecord(), demand: search.base.demand,
+    settings, opening, selected, time: Math.floor(time),
+    panel: !$("sources").hidden ? "sources" : !$("settings").hidden ? "settings" : null,
+  };
+}, async saved => {
+  stop();
+  if (comparing) split(false);
+  await source.restore(saved.feed);
+  settings = { ...defaults, ...saved.settings };
+  opening = saved.opening;
+  selected = saved.selected;
+  planOrders(saved.demand);
+  dashboard.restore(saved.dashboard);
+  time = Math.min(saved.time, end);
+  ops.restore(saved.operations);
+  response.restore(saved.incident);
+  panel(saved.panel);
+  draw();
+});
+workspace.load().then(() => {
+  if (new URLSearchParams(location.search).get("competition") === "1")
+    $("showcase").click();
+  else if (new URLSearchParams(location.search).get("incident") === "1")
+    emergency();
+  else if (new URLSearchParams(location.search).get("pitch") === "1")
+    $("demo").click();
+});
 requestAnimationFrame(step);
