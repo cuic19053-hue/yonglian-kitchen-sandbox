@@ -39,6 +39,7 @@ async function openRice(t, { sample = false, mobile = false, viewport = { width:
   const response = await page.goto(url.href);
   assert.ok(response?.ok(), `${response?.status()} at ${url.href}`);
   await page.locator(sample ? "#file-order" : "#edit-quantity").waitFor();
+  await page.locator('dialog[aria-label="读取工作记录"]').waitFor({ state: "hidden", timeout: 60_000 });
   return page;
 }
 
@@ -425,4 +426,41 @@ test("projector handover processes an uploaded school order and retains complete
   await page.locator("#file-order-id").filter({hasText:order}).waitFor();
   const [row] = await exportTable(page,"#file-export","仓库交接清单.csv");
   assert.deepEqual([row.交接状态,row.已确认退回,row.已确认补拣],["已完成","8","18"]);
+});
+
+test("school work ticket recalculates source rows, 5D route and saved handover at 0 and 8 bags", async t => {
+  const page = await openRice(t, { sample: true, viewport: { width: 1280, height: 720 } });
+  const count = page.getByLabel("改单时已拣旧米");
+  const recalc = page.getByRole("button", { name: "重算任务" });
+  const confirm = page.locator("#file-confirm");
+  assert.equal(await count.inputValue(), "20");
+  await count.fill("0");
+  await recalc.click();
+  assert.equal(await confirm.innerText(), "确认补拣 65 袋");
+  await count.fill("8");
+  await recalc.click();
+  assert.equal(await confirm.innerText(), "确认退库 8 袋");
+  assert.match(await page.locator("#file-route").innerText(), /退回货位/);
+  await page.locator("#open-import").click();
+  const raw = await exportRow(page);
+  assert.equal(raw.已拣, "8");
+  assert.equal(raw.本次改单待退, "8");
+  assert.equal(raw.本次改单待补拣, "65");
+  assert.match(raw.关联备货单及原行, /DEMO-P01 \(8\)/);
+  assert.ok(!raw.关联备货单及原行.includes("DEMO-P02"));
+  await page.getByRole("button", {name:"关闭核对面板"}).click();
+  await confirm.click();
+  assert.equal(await confirm.innerText(), "确认补拣 65 袋");
+  assert.ok(await count.isHidden());
+  const settled = () => page.waitForFunction(() => document.querySelector("[data-workspace-status]").textContent === "已保存到数据库", null, { timeout: 60_000 });
+  await settled();
+  await page.reload();
+  await page.locator('dialog[aria-label="读取工作记录"]').waitFor({ state: "hidden" });
+  assert.equal(await confirm.innerText(), "确认补拣 65 袋");
+  await confirm.click();
+  const [row] = await exportTable(page, "#file-export", "仓库交接清单.csv");
+  assert.deepEqual([row.已确认退回, row.已确认补拣, row.待补拣], ["8","65","0"]);
+  await page.getByRole("button", { name: "重演 65 袋改单" }).click();
+  assert.equal(await count.inputValue(), "20");
+  assert.equal(await confirm.innerText(), "确认退库 20 袋");
 });

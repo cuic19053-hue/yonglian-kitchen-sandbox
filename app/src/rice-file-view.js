@@ -133,7 +133,7 @@ function linkedEvidence(line, zone, stage) {
   return ["关联备货单", items.length ? items : ["本行没有关联的已拣记录。"]];
 }
 
-export function createFileView({ world, onExit, onReview, stepButtons, onChange }) {
+export function createFileView({ world, onExit, onReview, stepButtons, onChange, canEditStaging, updateStaging }) {
   let report = null,
     lineIndex = 0,
     viewed = 2,
@@ -226,6 +226,11 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     $("review-record").hidden = !row.blocked;
     $("edit-review-note").hidden = !row.blocked;
     $("file-next").hidden = nextPending() < 0;
+    const schoolCase = ["before", "after", "prep"].every(key => applied.inputs?.[key]?.sample === "change");
+    $("try-school").hidden = schoolCase && live === 2 && canEditStaging();
+    $("try-school").textContent = schoolCase ? "重演 65 袋改单" : "65 袋换品示例";
+    $("school-staging").hidden = !(schoolCase && viewed === 2 && live === 2 && canEditStaging());
+    if (!$("school-staging").hidden) $("school-staged").value = row.staged;
     if (row.blocked) return drawReview(row);
     const snap = fileSnapshot(row, viewed);
     const history = viewed < live;
@@ -242,7 +247,9 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     route.querySelector("b").textContent = history ? "回看 · " + fileNodes[viewed] : (returning || picking) ? title : tag;
     $("rice-world").dataset.actionZone = returning ? "old" : picking ? "new" : "dock";
     $("file-title").textContent = title;
-    $("file-detail").textContent = detail;
+    $("file-detail").textContent = schoolCase && viewed === 2
+      ? `学校仍要 ${amount(row.after.quantity, row.after.unit)}米，已从${row.before.name}改订${row.after.name}。旧米已拣 ${row.staged} 袋，新米需补拣 ${row.toPick} 袋。`
+      : detail;
     if (
       viewed >= 2 &&
       row.changes.length > 0 &&
@@ -316,6 +323,15 @@ export function createFileView({ world, onExit, onReview, stepButtons, onChange 
     $("scrub").style.setProperty("--progress", viewed * 25 + "%");
     world.setState({ ...snap, selected: zone });
   }
+  $("school-staging").onsubmit = event => {
+    event.preventDefault();
+    if ($("school-staging").hidden || !canEditStaging()) return;
+    const count = $("school-staged").valueAsNumber;
+    if (count === line().staged) return;
+    if (updateStaging(count)) {
+      $("announce").textContent = `已重算，待退 ${line().toReturn} 袋，待补拣 ${line().toPick} 袋。`;
+    }
+  };
   $("edit-review-note").onclick = () => {
     const row = line();
     if (!row.blocked) return;

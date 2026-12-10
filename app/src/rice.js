@@ -357,6 +357,8 @@ function switchMode(fileMode) {
   $("file-context").hidden = !fileMode;
   $("file-route").hidden = !fileMode;
   if (!fileMode) {
+    $("try-school").hidden = false;
+    $("try-school").textContent = "65 袋换品示例";
     $("review-dossier").hidden = true;
     delete $("rice-world").dataset.actionZone;
   }
@@ -400,11 +402,16 @@ fileView = createFileView({
   onExit: exitFiles,
   onChange: changed,
   onReview: () => $("open-import").click(),
+  canEditStaging: () => importer?.snapshot()?.activeSample === "change",
+  updateStaging: count => importer.updateSchoolStaging(count),
 });
 render();
 importer = createRiceImport({
   workspace: () => workspace,
-  onChange: changed,
+  onChange(label) {
+    if (importer?.snapshot()?.activeSample !== "change") $("school-staging").hidden = true;
+    changed(label);
+  },
   onHandover: (report, label) => fileView.exportHandover(report, label, importer.snapshot()?.slots ?? null),
   onApply(result, label) {
     if (result.blocked || !result.lines.length) return;
@@ -415,6 +422,11 @@ importer = createRiceImport({
   },
   onExit: exitFiles,
 });
+
+$("try-school").onclick = () => {
+  fileView.clear(true);
+  importer.startSample("change");
+};
 
 const initialCase = new URLSearchParams(location.search).get("case");
 importer.startSample(({ "school-change": "change", "multi-line": "multi" })[initialCase]);

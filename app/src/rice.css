@@ -1362,3 +1362,12 @@ dialog { overscroll-behavior:contain; }
   .appbar nav { gap:7px; }
   .projecting .case-head { display:none; }
 }
+
+#school-staging { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:8px 0; padding:5px 0; border-block:1px solid #b7c7cc; color:#253e4b; font-size:13px; }
+#school-staging[hidden] { display:none; }
+#school-staging label { font-weight:650; }
+#school-staged { width:4em; padding:4px; font:inherit; font-variant-numeric:tabular-nums; border:1px solid #69828e; border-radius:2px; }
+#school-staging button { margin-left:auto; padding:6px 9px; color:#173e50; background:#dce9ee; border:1px solid #809ba8; border-radius:3px; }
+@media (min-width:761px) and (max-height:800px) {
+  #school-staging { order:1; margin-inline:16px; }
+}

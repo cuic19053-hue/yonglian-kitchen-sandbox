@@ -34,6 +34,7 @@
           <h1>学校大米改单</h1>
         </div>
         <div class="case-tools">
+          <button id="try-school" class="subtle">65 袋换品示例</button>
           <button id="try-multi" class="subtle">多行交接示例</button>
           <button id="open-import" class="subtle">
             <i data-i="files"></i>导入三份表
@@ -187,6 +188,11 @@
               <h3 id="file-title"></h3>
               <p id="file-detail"></p>
             </div>
+            <form id="school-staging" hidden>
+              <label for="school-staged">改单时已拣旧米</label>
+              <span><input id="school-staged" name="staged" type="number" min="0" max="65" step="1" inputmode="numeric" autocomplete="off" required> 袋</span>
+              <button type="submit">重算任务</button>
+            </form>
             <div id="review-record" hidden><strong>复核备注</strong><p></p></div>
             <div class="order-versions" id="file-versions"></div>
             <div id="file-evidence" class="evidence" aria-live="polite"></div>

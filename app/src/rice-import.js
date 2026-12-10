@@ -38,12 +38,14 @@ const samples = new Map([
   ["date", "仅改交期"],
 ]);
 
-function sampleFiles(kind) {
+function sampleFiles(kind, staged = 20) {
   if (kind === "multi") return multiLineSample();
   const key = ["DEMO-065", "10"];
   const original = ["RICE-A", "A 大米", "25 kg/袋", "袋"];
   const changed = kind === "change" || kind === "missing";
   const revised = changed ? ["RICE-B", "普通大米", "20 kg/袋", "袋"] : original;
+  const total = kind === "change" ? staged : changed ? 20 : 65;
+  const quantities = [Math.min(total, 12), Math.max(0, total - 12)].filter(qty => qty > 0);
   const due = "2026-12-15";
   const file = (title, rows) => ({ name: "演示-" + title + ".csv", rows });
   return {
@@ -57,8 +59,7 @@ function sampleFiles(kind) {
     ]),
     prep: file("备货记录", [
       prepHeaders,
-      [...key, "DEMO-P01", ...original, 12],
-      [...key, "DEMO-P02", ...original, changed ? 8 : 53],
+      ...quantities.map((qty, i) => [...key, "DEMO-P0" + (i + 1), ...original, qty]),
     ]),
   };
 }
@@ -298,7 +299,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     const status = find(".ri-status");
     const detail = find(".ri-detail");
     detail.replaceChildren();
-    const templates = sampleFiles(selectedSample);
+    const templates = sampleFiles(selectedSample, state.prep.staged);
     for (const { key } of slots) {
       const slot = state[key];
       const view = views[key];
@@ -419,7 +420,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
 
   function slotEntry(slot) {
     if (slot.ref) return { ref: slot.ref };
-    if (slot.sample) return { sample: selectedSample };
+    if (slot.sample) return slot.staged == null ? { sample: selectedSample } : { sample: selectedSample, staged: slot.staged };
     return slot.loading ? slot.previous : null;
   }
   const emptySlot = () => ({
@@ -500,7 +501,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     }
   }
 
-  function selectSample(kind) {
+  function selectSample(kind, saveDraft = true) {
     activeSample = selectedSample = kind;
     const fixtures = sampleFiles(kind);
     for (const { key } of slots) {
@@ -510,7 +511,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
       state[key] = { ...state[key], file, name: file.name, sample: true };
     }
     refresh();
-    onChange("载入示例 · " + samples.get(kind));
+    if (saveDraft) onChange("载入示例 · " + samples.get(kind));
   }
 
   for (const [kind, label] of samples) {
@@ -549,9 +550,17 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
   refresh();
 
   return {
+    updateSchoolStaging(staged) {
+      if (!Number.isInteger(staged) || staged < 0 || staged > 65 || activeSample !== "change") return false;
+      const file = sampleFiles("change", staged).prep;
+      state.prep = { ...emptySlot(), sample: true, name: file.name, file, staged };
+      refresh();
+      onApply(result, sourceLabel());
+      return true;
+    },
     startSample(kind) {
       if (!samples.has(kind)) return;
-      selectSample(kind);
+      selectSample(kind, false);
       if (result) onApply(result, sourceLabel());
     },
     snapshot() {
@@ -566,7 +575,8 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
         const entry = saved.slots[key];
         const slot = emptySlot();
         if (samples.has(entry?.sample)) {
-          slot.file = sampleFiles(entry.sample)[key];
+          slot.staged = entry.staged;
+          slot.file = sampleFiles(entry.sample, entry.staged)[key];
           slot.name = slot.file.name;
           slot.sample = true;
         } else if (entry?.ref) {
