@@ -1,3 +1,4 @@
+import { validateRiceUpdate } from "../src/rice-ledger.js";
 const MiB = 1024 * 1024;
 const partSize = 256 * 1024;
 const quota = 128 * MiB;
@@ -109,6 +110,12 @@ export async function serveWorkspace(request, route, sql, transaction) {
       if (previous) return previous.revision;
       const current = latest();
       if (body.base !== current) throw new RequestError(409, "另一页面已更新，请刷新后继续，数据库已保留先前记录");
+      if (new URL(request.url).pathname === "/api/workspaces/rice/snapshot") {
+        const last = current && sql("SELECT size FROM revisions WHERE revision=?", current)[0];
+        const state = last && JSON.parse(decoder.decode(getParts(sql, "r:" + current, last.size)));
+        try { validateRiceUpdate(state, body.state); }
+        catch (error) { throw new RequestError(409, "作业存档冲突 · " + error.message); }
+      }
       const revision = current + 1;
       sql("INSERT INTO revisions VALUES(?,?,?,?,?)", revision, body.operation, body.label, new Date().toISOString(), data.length);
       saveParts(sql, "r:" + revision, data);

@@ -688,3 +688,41 @@ body header h1 span {
     font-size: 15px;
   }
 }
+
+.rv-modes { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0 0 10px; }
+.rv-modes a { margin-left:auto; }
+#ops .rv-fields { display:grid; grid-template-columns:minmax(190px,2.4fr) repeat(6,minmax(80px,1fr)); gap:9px; }
+#ops .rv-fields label, #ops .rv-fields select, #ops .rv-fields input { min-width:0; width:100%; }
+#ops .rv-fields select:disabled { background:#d8e1e3; color:#66757c; }
+.rv-summary { margin-bottom:0; border-radius:5px 5px 0 0; }
+.rv-summary h3 { font-variant-numeric:tabular-nums; }
+.rv-summary span { line-height:1.8; color:#d2edeb; }
+.rv-verdict { padding:10px 14px; margin:0 0 12px; background:#d8f0e7; color:#075b4c; font-size:13px; line-height:1.65; }
+.rv-verdict[data-alert=true] { background:#f9ebd3; color:#77431b; }
+.rv-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,296px),1fr)); align-items:start; gap:10px; }
+.rv-customer { font-size:13px; border:1px solid #c8dce0; border-top:3px solid #8caab1; background:white; border-radius:4px; overflow-wrap:anywhere; }
+.rv-customer[data-changed=true] { border-top-color:#058075; }
+.rv-name { display:flex; gap:5px; align-items:baseline; flex-wrap:wrap; padding:10px; }
+.rv-name b { font-size:15px; }
+.rv-name strong { margin-left:auto; }
+.rv-times { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid #e0eaeb; padding-block:8px; }
+.rv-times div { display:grid; gap:4px; justify-items:center; font-variant-numeric:tabular-nums; }
+.rv-times div+div { border-left:1px solid #e0eaeb; }
+.rv-times strong { font-size:18px; }
+.rv-customer details { padding:9px; font-size:12px; line-height:1.7; }
+.rv-customer summary { cursor:pointer; color:#22525e; }
+.rv-customer details p { border-top:1px dotted #c4d8d8; margin:6px 0 0; padding-top:5px; }
+.rv-late { color:#a03817; }
+.rv-early { color:#06715a; }
+#ops-revision > h3 { margin:18px 0 8px; }
+#ops-revision > h3 small { font-weight:400; }
+@media(max-width:1000px) {
+  #ops .rv-fields { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .rv-fields label:first-child { grid-column:span 2; }
+}
+@media(max-width:600px) {
+  #ops .rv-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .rv-modes a { margin:0; width:100%; }
+  .rv-summary button { width:100%; }
+  #ops .rv-summary h3 { font-size:16px; }
+}

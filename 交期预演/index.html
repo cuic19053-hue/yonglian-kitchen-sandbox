@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>交期预演 · 永联央厨</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./samples.js"></script>
+<script defer src="./scheduler.js"></script>
+<script defer src="./resume.js"></script>
+<script defer src="./resume-view.js"></script>
+<script defer src="./app.js"></script>
+<script defer src="./yl-third.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap spread">
+    <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#62e4bd"/><path d="M6 23V11l10-5 10 5v12h-5V13H11v10H6Z" fill="#132f35"/><path d="M13 16h6m-6 4h6m-6 4h6" stroke="#132f35" stroke-width="2"/></svg>永联央厨 <span>仓库作业</span></div>
+    <div class="inline"><span class="badge">离线模拟</span><button id="team-trial" class="link" type="button">多人排程</button><button id="rules" class="link">规则与来源</button></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="spread heading">
+    <div><h1>交期预演</h1><p>1 人作业　·　退 RICE-A 25 kg/袋　·　补 RICE-B 20 kg/袋</p></div>
+    <div class="inline">
+      <select id="scenario" aria-label="切换合成案例"><option value="school">学校改单 + 急单</option><option value="extra">三单变体</option><option value="conflict">缺货反例</option><option value="manual" disabled>自填预演</option></select>
+      <button id="reset">还原样例</button>
+      <button id="resume" aria-haspopup="dialog">中断后重排</button>
+      <button class="primary" id="handoff" disabled>查看交接单 <span aria-hidden="true">↗</span></button>
+    </div>
+  </div>
+  <section class="panel setup" aria-label="预演输入">
+    <div class="parameters">
+      <h2>班次与库存</h2>
+      <div class="inputs">
+        <label>开班时间<input id="start" placeholder="08:00"></label>
+        <label>可用库存 / 袋<input inputmode="numeric" id="stock"></label>
+        <label>到货量 / 袋<input inputmode="numeric" id="add"></label>
+        <label>验收可用时间<input id="eta" placeholder="08:15"></label>
+      </div>
+      <div class="inline quick">
+        <button id="later"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>验收推迟 15 分钟</button>
+        <button class="primary" id="quickGo">重新预演</button>
+      </div>
+    </div>
+    <div class="orders">
+      <div class="spread"><h2>待处置改单 <small id="size"></small></h2><div class="inline"><button id="paste" class="link">粘贴脱敏数据</button><button id="expand" aria-controls="rowsPanel" aria-expanded="false">编辑改单</button></div></div>
+      <div id="rowsPanel">
+      <div class="edit columns" aria-hidden="true">
+        <span>订单号</span><span>版本</span><span>行号</span><span>退 / 袋</span><span>补 / 袋</span>
+        <span>退分钟</span><span>补分钟</span><span>班内截止</span><span>优先级</span><span></span>
+      </div>
+      <div id="editor"></div>
+      <div class="spread actions">
+        <div class="inline"><button class="link" id="append">＋ 加单</button><small>按接单顺序填余量，3 级最高</small></div>
+        <button class="primary" id="go">重新预演</button>
+      </div>
+      </div>
+    </div>
+  </section>
+  <p id="error" role="alert" hidden></p>
+  <noscript>请允许本地 JavaScript 后打开页面。</noscript>
+  <div id="result" hidden>
+    <section id="decision" aria-live="polite">
+      <div><span class="cap" id="cap"></span><h2 id="first"></h2><p id="why"></p></div>
+      <div><span class="cap">准时单数　先来先办 → 推荐</span><div class="number" id="kpi"></div></div>
+      <div><span class="cap" id="boundLabel"></span><div class="number" id="bound"></div><p id="margin"></p></div>
+    </section>
+    <section class="panel comparison">
+      <div class="spread"><h2>作业时间对照</h2>
+        <div class="legend"><span class="return">退库</span><span class="pick">补拣</span><span class="wait">等验收</span><span class="late">迟交</span></div>
+      </div>
+      <div id="chart"></div>
+      <div class="spread caption"><p id="change"></p><small id="plans"></small></div>
+    </section>
+    <section class="panel details">
+      <div class="spread"><h2>逐步核对</h2>
+        <div class="switch"><button id="rec">推荐顺序</button><button id="base">先来先办</button></div>
+      </div>
+      <div id="steps"></div>
+      <p id="source"></p>
+    </section>
+  </div>
+  <footer>17　/　央厨异常处置沙盘　　 仅作脱敏试算，不登记退补、不写实账。关闭后不保存输入。</footer>
+</main>
+<dialog id="method">
+  <div class="spread"><h2>规则与来源</h2><button data-close>关闭</button></div>
+  <h3>本次用哪组数字</h3>
+  <p>学校样例取自 17 项目 rice-import.js 的 DEMO-065，V1 → V2，行 10。备货 DEMO-P01 拣 12 袋，DEMO-P02 拣 8 袋。旧米隔离退回 20 袋，新米仍补 65 袋。原单交期只给出 2026-12-15，班内截止、急单、工时和库存均为合成假设。</p>
+  <p>对照 rice-roster.js 的待处置行，仅填当前生效版本的待退回和待补拣。已退完则退量与退分钟都填 0。只退、仅核交期、暂停、需复核、作废、常规备货与跨品规混池不参与。不可直接导入整张业务表。</p>
+  <h3>如何选顺序</h3>
+  <p>所有任务在开班已知，每步独占一人。退完才可补，退品不抵新品。补拣开始时扣量，验收当分钟可用。每步工时由班长估计，改袋数后需复查工时。</p>
+  <p>先来先办按输入顺序整单做完，总供给不足以覆盖该单时跳过。推荐穷举可行步骤，允许退完后换单。依次最小化失约单数（迟交＋未排）、未排单数，最大化准时单的优先级之和，再比较总迟交分钟、收工时间与穿插次数。完全同分取先枚举的顺序。</p>
+  <p>补完恰好等于截止算准时。另查未退先补、超发、重复、工时异常和只退未补。最迟验收允许重新排单。单一库存池、单次到货、整步不拆分。未计班末、转场、配送和临时插单。见同目录《五维实证.md》。</p>
+</dialog>
+<dialog id="import">
+  <div class="spread"><h2>粘贴脱敏余量</h2><button data-close>取消</button></div>
+  <p>仅限已核清的待处置行，RICE-A 退回、RICE-B 补拣，单位均为袋。每单一个生效行，按接单先后排列。可从表格粘贴，仅接受下列 9 列，逗号或制表符分隔。</p>
+  <label id="format" for="raw"></label>
+  <textarea id="raw" rows="6" spellcheck="false"></textarea>
+  <p role="alert" id="pasteError"></p>
+  <div class="spread"><button id="example">填入两单样例</button><button id="apply" class="primary">替换当前单据并预演</button></div>
+</dialog>
+<dialog id="sheet">
+  <div class="spread"><h2>仓库 → 复核岗</h2><button data-close>关闭</button></div>
+  <pre id="ticket"></pre>
+  <div class="spread"><small>交接草稿 · 仅供核对</small><div class="inline"><button id="print">打印</button><button id="download" class="primary">导出 TXT</button></div></div>
+</dialog>
+</body>
+</html>

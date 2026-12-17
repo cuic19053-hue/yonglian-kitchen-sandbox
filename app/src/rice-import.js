@@ -1,6 +1,9 @@
 import Papa from "papaparse";
 import readExcel from "read-excel-file";
 import { reconcileFiles } from "./rice-reconcile.js";
+import { reviewArchive, unpackComparison } from "./rice-archive.js";
+import { verifyRestored, versionOf } from "./rice-ledger.js";
+import { handoverLine } from "./rice-handover.js";
 import { downloadRows } from "./rice-csv.js";
 import styles from "./rice-import.css?inline";
 
@@ -38,14 +41,27 @@ const samples = new Map([
   ["date", "仅改交期"],
 ]);
 
-function sampleFiles(kind, staged = 20) {
+function buildSample(kind, staged = 20, run = "", revision, legacy) {
   if (kind === "multi") return multiLineSample();
-  const key = ["DEMO-065", "10"];
+  if (revision) {
+    const {order, ticket, picked, quantity, due} = revision;
+    const rice = ["RICE-B","普通大米","20 kg/袋","袋"];
+    const file = (title, rows) => ({name:"模拟-" + title + ".csv", rows});
+    return {
+      before:file("原单-V2",[orderHeaders,[order,"10",...rice,65,"2026-12-15","V2"]]),
+      after:file("新版-V3",[orderHeaders,[order,"10",...rice,quantity,due,"V3"]]),
+      prep:file("V2实拣",[[...prepHeaders,"版本"],[order,"10",ticket,...rice,picked,"V2"]]),
+    };
+  }
+  const key = [kind === legacy ? "DEMO-065" : kind === "date" ? "DEMO-日期" :
+    kind === "unchanged" ? "DEMO-无变化" : legacy ? "DEMO-065-换品" : "DEMO-065", "10"];
+  if (run) key[0] += "-" + run;
   const original = ["RICE-A", "A 大米", "25 kg/袋", "袋"];
   const changed = kind === "change" || kind === "missing";
   const revised = changed ? ["RICE-B", "普通大米", "20 kg/袋", "袋"] : original;
   const total = kind === "change" ? staged : changed ? 20 : 65;
   const quantities = [Math.min(total, 12), Math.max(0, total - 12)].filter(qty => qty > 0);
+  if (!quantities.length) quantities.push(0);
   const due = "2026-12-15";
   const file = (title, rows) => ({ name: "演示-" + title + ".csv", rows });
   return {
@@ -163,17 +179,17 @@ function issueList(issues) {
   return list;
 }
 
-function lineView(line, importBlocked) {
+function lineView(line, importBlocked, progress, auditStatus) {
   const blocked = importBlocked || line.blocked;
   const article = el("article", "ri-line");
   const head = el("div", "ri-line-head");
   const changeLabels = [...line.changes];
-  if (blocked) changeLabels.unshift("待核对");
+  if (blocked) changeLabels.unshift(auditStatus || "待核对");
   head.append(
     el("h4", "", "行 " + line.id),
     el(
       "span",
-      blocked ? "ri-warning" : "",
+      blocked && auditStatus !== "只读差额" ? "ri-warning" : "",
       changeLabels.join(" · ") || "无变化",
     ),
   );
@@ -201,22 +217,36 @@ function lineView(line, importBlocked) {
     const actions = el("div", "ri-quantities");
     const oldUnit = line.before?.unit || line.after?.unit || "";
     const newUnit = line.after?.unit || oldUnit;
+    const live = handoverLine(line, progress);
     for (const [label, qty, unit] of [
-      ["已拣", line.staged, oldUnit],
-      ["保留", line.keep, oldUnit],
-      ["待退", line.toReturn, oldUnit],
-      ["新版尚需", line.toPick, newUnit],
+      ["原单已拣", line.staged, oldUnit],
+      ["原货保留", line.keep, oldUnit],
+      ["当前待退", live.remainingReturn, oldUnit],
+      ["当前待补", live.remainingPick, newUnit],
     ]) {
       const box = el("span");
-      box.append(el("small", "", label), el("b", "", qty + " " + unit));
+      box.append(el("small", "", label), el("b", "", qty == null ? "—" : qty + " " + unit));
       actions.append(box);
     }
     article.append(actions);
+    const notes = [live.status, live.action,
+      line.carryPick && "接续 " + line.carryPick,
+      live.returned > 0 && "本版已退 " + live.returned + " " + oldUnit,
+      live.picked > 0 && "本版已补 " + live.picked + " " + newUnit,
+      live.ordinary > 0 && "原计划未拣 " + live.ordinary + " " + newUnit];
+    article.append(el("p","ri-live",notes.filter(Boolean).join(" · ")));
   }
   return article;
 }
 
-export function createRiceImport({ onApply, onExit, onHandover, onChange, workspace }) {
+export function createRiceImport({ onApply, onExit, onHandover, onChange, workspace, planFor, renderOrders, activeOrder, orderFor, heldFor }) {
+  // Pre-ledger examples shared DEMO-065. Preserve an already-applied order,
+  // including its original ID, when reconstructing its three source files.
+  function sampleFiles(kind, staged, run, revision) {
+    const saved = orderFor("DEMO-065")?.inputs?.before?.sample;
+    const legacy = ["date","unchanged"].includes(saved) ? saved : null;
+    return buildSample(kind,staged,run,revision,legacy);
+  }
   const style = el("style", "", styles);
   document.head.append(style);
   const dialog = el("dialog", "rice-import");
@@ -228,19 +258,37 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     </header>
     <div class="ri-body">
       <div id="rice-workspace"></div>
+      <div id="ri-recover" hidden>
+        <span></span>
+        <button type="button" class="ri-secondary">恢复作业单三表</button>
+      </div>
+      <form id="third-order" hidden>
+        <div><h3>学校再次改单 · 模拟 V3</h3><p class="ri-note" id="third-stock"></p></div>
+        <label>新需求（袋）<input name="quantity" type="number" min="1" max="999" value="50" required></label>
+        <label>送达日期<input name="due" type="date" value="2026-12-17" required></label>
+        <button class="ri-secondary" type="submit">生成 V3 草稿</button>
+      </form>
+      <section id="rice-orders" hidden><h3>接续其他订单</h3><div></div></section>
       <section class="ri-samples" aria-label="合成示例"><strong>合成示例</strong><div></div></section>
       <section aria-labelledby="ri-files-title">
         <h3 id="ri-files-title">核对文件</h3>
         <p class="ri-note">支持逗号分隔的 UTF-8 CSV 和 XLSX。XLSX 仅读取第一张工作表，请将目标表移至首位。</p>
+        <div class="ri-archive">
+          <button type="button" class="ri-secondary" id="open-archive">复算 01 对照包</button>
+          <input id="archive-input" type="file" accept=".zip" aria-label="选择 01 模拟改单凭证包" hidden>
+          <span>仅历史核对 · 读取 ZIP 中的三份 CSV 替换草稿，保留当前作业单。</span>
+          <span id="archive-status" role="status"></span>
+        </div>
         <div class="ri-slots"></div>
         <details class="ri-rules"><summary>表头与版本规则</summary><div>
           <p><b>订单表头</b><span data-headers="order"></span></p>
           <p><b>备货表头</b><span data-headers="prep"></span></p>
-          <p>首行为表头。用同一订单号和稳定行号对应两版明细及备货记录。每份订单只填一个版本号。若填写版本，两版须可区分，例如 V1 和 V2。已确认是不同版本时，明细可以完全相同。</p>
+          <p>首行为表头。用同一订单号和稳定行号对应两版明细及备货记录。交接时两份订单均需标明可比较的数字版本，例如 V1 和 V2。变更前已有的每行均须提供备货凭证，未拣填 0。续接新版请用上次生效的订单及其最新实拣记录。仅供模拟，勿使用真实订单。</p>
         </div></details>
       </section>
       <section class="ri-results" aria-labelledby="ri-results-title">
         <div class="ri-result-tools"><h3 id="ri-results-title">逐行核对</h3><button type="button" class="ri-export ri-secondary" disabled>原始差异 CSV</button><button type="button" class="ri-handover ri-secondary" disabled>交接清单 CSV</button></div>
+        <p class="ri-note" id="ri-basis">原始差异按导入时的三表计算。交接清单和下方余量已扣除本版确认，草稿载入后才生效。</p>
         <p class="ri-status" role="status"></p>
         <div class="ri-detail"></div>
       </section>
@@ -248,10 +296,12 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     <footer class="ri-footer">
       <button class="ri-secondary" type="button">返回手动演示</button>
       <button class="ri-open-review ri-secondary" type="button" hidden>打开复核队列</button>
+      <button type="button" id="leave-archive" class="ri-secondary" hidden>结束复算，返回作业单</button>
       <button class="ri-apply" type="button" disabled>载入 5D 仓库</button>
     </footer>`;
   document.body.append(dialog);
   const find = (selector) => dialog.querySelector(selector);
+  if (location.protocol === "file:") find(".ri-header p").textContent = "离线演示。原件和进度仅存当前浏览器与文件路径，清理浏览器数据可能丢失。";
   find('[data-headers="order"]').textContent = orderHeaders.join("、");
   find('[data-headers="prep"]').textContent = prepHeaders.join("、");
 
@@ -261,6 +311,19 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
   let selectedSample = "change";
   let activeSample = null;
   let result = null;
+  const third = find("#third-order");
+  third.onsubmit = e => {
+    e.preventDefault();
+    if (third.hidden) return;
+    const h = activeOrder();
+    const receipt = h.receipts.at(-1);
+    const quantity = third.elements.quantity.valueAsNumber;
+    const due = third.elements.due.value;
+    if (!receipt || !Number.isInteger(quantity) || !due) return;
+    const revision = {order:h.result.orderId, quantity, due, picked:handoverLine(h.result.lines[0],h.progress[0]).picked,
+      ticket:"模拟盘点-" + receipt.id};
+    selectSample("third",true,h.inputs.before.run,revision);
+  };
 
   function sourceLabel() {
     const active = Object.values(state).filter((slot) => slot.file);
@@ -282,13 +345,51 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
   const exportButton = find(".ri-export");
   const handoverButton = find(".ri-handover");
   let draftReport = null;
-  exportButton.onclick = () => downloadRows(exportRows, "学校改单核对清单.csv");
+  exportButton.onclick = () => downloadRows(exportRows, draftReport?.readOnly ? "历史差额复算-只读.csv" : "学校改单核对清单.csv");
   handoverButton.onclick = () => {
     if (draftReport) onHandover(draftReport, sourceLabel());
   };
 
+  function renderRecovery() {
+    const h = activeOrder();
+    const recover = find("#ri-recover");
+    const held = heldFor(h);
+    const matches = inputs => JSON.stringify(inputs) === JSON.stringify(currentSlots());
+    recover.hidden = !h?.inputs || Object.values(state).some(slot => slot.loading) ||
+      (!held && matches(h.inputs));
+    if (recover.hidden) return;
+    const message = recover.querySelector("span");
+    const action = recover.querySelector("button");
+    if (held && matches(held.draft.slots)) {
+      message.textContent = held.order + " · " + held.version + " 草稿待核。确认新版后请在下方载入。仅在核实改单已撤回时沿用原版。";
+      action.textContent = "撤下 " + held.version + " 草稿，沿用 " + versionOf(h.result);
+    } else if (held) {
+      message.textContent = held.order + " 有 " + held.version + " 草稿待核，原版仍暂停。找回后将替换下方三表。";
+      action.textContent = "找回 " + held.version + " 待核草稿";
+    } else {
+      action.textContent = "恢复作业单三表";
+      message.textContent = "下方为未载入的草稿。恢复将替换草稿，沿用订单 " +
+        h.result.orderId + " " + (h.result.versions?.after?.[0] || "") + " 的原件与进度。";
+    }
+  }
+
   function refresh() {
+    renderOrders(find("#rice-orders"));
+    renderRecovery();
+    const h = activeOrder();
+    third.hidden = !(h?.active && ["before","after","prep"].every(k=>h.inputs?.[k]?.sample==="change") && h.receipts?.length &&
+      !handoverLine(h.result.lines[0],h.progress[0]).remainingReturn);
+    if (!third.hidden) {
+      find("#third-stock").textContent = "按本轮模拟凭证，普通大米已拣 " +
+        handoverLine(h.result.lines[0],h.progress[0]).picked + " 袋。载入后按 V3 接续，原凭证留存。";
+    }
     exportRows = [];
+    exportButton.textContent = "原始差异 CSV";
+    find("#ri-basis").hidden = false;
+    find("#leave-archive").hidden = true;
+    find(".ri-apply").hidden = false;
+    handoverButton.hidden = false;
+    find("#archive-status").textContent = "";
     draftReport = null;
     handoverButton.disabled = true;
     exportButton.disabled = true;
@@ -299,7 +400,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     const status = find(".ri-status");
     const detail = find(".ri-detail");
     detail.replaceChildren();
-    const templates = sampleFiles(selectedSample, state.prep.staged);
+    const templates = sampleFiles(selectedSample, state.prep.staged, state.prep.run, state.prep.revision);
     for (const { key } of slots) {
       const slot = state[key];
       const view = views[key];
@@ -343,6 +444,34 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
       return;
     }
     draftReport = checked;
+    const audit = reviewArchive(files,checked);
+    if (audit) {
+      checked.readOnly = audit.note;
+      find("#ri-basis").hidden = true;
+      find("#leave-archive").hidden = false;
+      apply.hidden = handoverButton.hidden = true;
+      status.textContent = audit.note;
+      detail.append(el("h3","ri-audit-title","只读核对 · " + (checked.orderId || "订单待确认") +
+        " · " + (audit.from || "—") + " → " + (audit.to || "—")));
+      if (audit.issues.length) detail.append(issueList(audit.issues));
+      for (const [i,line] of checked.lines.entries()) {
+        const row = audit.rows[i];
+        const card = lineView(line,true,null,row.核对结果);
+        const amounts = [];
+        if (row.核对结果 === "只读差额") {
+          if (line.before) amounts.push("原累计已拣 " + line.staged + " " + row.原单位,
+            "保留 " + line.keep + " " + row.原单位, "复算退拣差额 " + line.toReturn + " " + row.原单位);
+          if (line.after) amounts.push("原已拣未覆盖 " + line.toPick + " " + row.新单位,
+            row.新交期 ? "交期 " + row.新交期 : "源表未列交期");
+        }
+        card.append(el("p","ri-audit-amount",amounts.join(" · ") || "需复核 · 暂不提供退补差额"));
+        detail.append(card);
+      }
+      exportRows = audit.rows;
+      exportButton.textContent = "只读复算 CSV";
+      exportButton.disabled = !exportRows.length;
+      return;
+    }
     handoverButton.disabled = !checked.lines.length && !checked.issues.length;
     const missing = slots
       .filter(({ key }) => !files[key])
@@ -367,6 +496,14 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
       status.textContent = "核对通过 · " + sourceLabel();
     }
     if (checked.issues.length) detail.append(issueList(checked.issues));
+    const plan = planFor(checked, currentSlots());
+    if (plan.error) {
+      status.textContent = "暂停载入 · " + plan.error;
+      detail.append(issueList([plan.error]));
+      handoverButton.disabled = true;
+    } else if (plan.resumed) {
+      status.textContent += " · 已匹配本版已存进度，载入时接续。";
+    }
     if (checked.orderId || checked.lines.length) {
       const changed = verifiedLines.filter(
         (line) => line.changes.length,
@@ -390,25 +527,29 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
       );
       detail.append(summary);
     }
-    for (const line of checked.lines) {
-      detail.append(lineView(line, blocked));
-      const uncertain = blocked || line.blocked;
+    for (const [i, line] of checked.lines.entries()) {
+      detail.append(lineView(line, blocked || !!plan.error, plan.progress[i]));
+      const uncertain = blocked || line.blocked || Boolean(plan.error);
       const moves = line.changes.some(change => change !== "交期变更");
       exportRows.push({
         数据来源: sourceLabel(), 订单号: checked.orderId, 行号: line.id,
+        数量口径: "原始差异，未扣除仓库确认，请按交接清单作业",
+        原版本: checked.versions.before.join(" / "), 新版本: checked.versions.after.join(" / "),
+        原编码: line.before?.sku, 新编码: line.after?.sku,
         核对结果: uncertain ? "待核实" : line.changes.join("、") || "无变化",
         原品名: line.before?.name, 原规格: line.before?.spec, 原单位: line.before?.unit,
         原数量: line.before?.quantity, 原交期: line.before?.due,
         新品名: line.after?.name, 新规格: line.after?.spec, 新单位: line.after?.unit,
         新数量: line.after?.quantity, 新交期: line.after?.due,
-        已拣: uncertain ? "" : line.staged, 本次改单待退: uncertain ? "" : moves ? line.toReturn : 0,
+        已拣: blocked || line.blocked ? "" : line.staged, 本次改单待退: uncertain ? "" : moves ? line.toReturn : 0,
         本次改单待补拣: uncertain ? "" : moves ? line.toPick : 0,
         关联备货单及原行: line.picks.map(p => p.ticket + " (" + p.quantity + ") · " + p.source).join(" / "),
         原单来源: line.before?.source, 新单来源: line.after?.source,
-        需核实事项: [...checked.issues, ...line.issues].join(" / "),
+        需核实事项: [...checked.issues, ...line.issues, plan.error].filter(Boolean).join(" / "),
       });
     }
     exportButton.disabled = !exportRows.length;
+    if (plan.error) return;
     if (!blocked && checked.lines.length && !verifiedLines.length) {
       find(".ri-open-review").hidden = false;
     }
@@ -420,8 +561,11 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
 
   function slotEntry(slot) {
     if (slot.ref) return { ref: slot.ref };
-    if (slot.sample) return slot.staged == null ? { sample: selectedSample } : { sample: selectedSample, staged: slot.staged };
+    if (slot.sample) return { sample: selectedSample, staged:slot.staged, run:slot.run, revision:slot.revision };
     return slot.loading ? slot.previous : null;
+  }
+  function currentSlots() {
+    return Object.fromEntries(slots.map(({ key }) => [key, slotEntry(state[key])]));
   }
   const emptySlot = () => ({
     name: "",
@@ -501,14 +645,52 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     }
   }
 
-  function selectSample(kind, saveDraft = true) {
+  const archiveInput = find("#archive-input");
+  find("#leave-archive").onclick = () => find(".ri-close").click();
+  find("#open-archive").onclick = () => archiveInput.click();
+  archiveInput.onchange = async () => {
+    const [zip] = archiveInput.files;
+    archiveInput.value = "";
+    if (!zip) return;
+    const status = find("#archive-status");
+    const controls = [find(".ri-body"),find(".ri-footer"),find(".ri-header")];
+    controls.forEach(el=>el.inert=true);
+    status.textContent = "正在核对三表…";
+    try {
+      const files = await unpackComparison(zip);
+      const next = {};
+      for (const {key} of slots) {
+        const blob = files[key];
+        const slot = {...emptySlot(),name:blob.name};
+        await parseSlot(slot,blob);
+        if (slot.error) throw Error(slot.error);
+        next[key] = slot;
+      }
+      // Publish all three slots together, never a mix of two revisions.
+      for (const entry of Object.values(next)) entry.ref = await workspace().store.putFile(entry.blob);
+      activeSample = null;
+      Object.assign(state,next);
+      refresh();
+      onChange("历史复算 · 01 模拟对照包");
+      find(".ri-results").scrollIntoView({block:"start"});
+    } catch (error) {
+      status.textContent = "未替换草稿 · " + error.message;
+      find(".ri-apply").disabled = true;
+      exportButton.disabled = handoverButton.disabled = true;
+      find(".ri-open-review").hidden = true;
+    } finally {
+      controls.forEach(el=>el.inert=false);
+    }
+  };
+
+  function selectSample(kind, saveDraft = true, run, revision) {
     activeSample = selectedSample = kind;
-    const fixtures = sampleFiles(kind);
+    const fixtures = sampleFiles(kind, 20, run, revision);
     for (const { key } of slots) {
       state[key] = emptySlot();
       if (kind === "missing" && key === "after") continue;
       const file = fixtures[key];
-      state[key] = { ...state[key], file, name: file.name, sample: true };
+      state[key] = { ...state[key], file, name: file.name, sample: true, run, revision };
     }
     refresh();
     if (saveDraft) onChange("载入示例 · " + samples.get(kind));
@@ -519,6 +701,7 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
     sampleButtons.set(kind, node);
     find(".ri-samples > div").append(node);
   }
+  samples.set("third","学校第三版");
 
   dialog.oncancel = event => {
     event.preventDefault();
@@ -542,60 +725,113 @@ export function createRiceImport({ onApply, onExit, onHandover, onChange, worksp
   });
   document
     .getElementById("open-import")
-    .addEventListener("click", () => { dialog.showModal(); onChange("查看三表明细"); });
+    .addEventListener("click", () => { refresh(); dialog.showModal(); });
   document.getElementById("try-multi").onclick = () => {
-    selectSample("multi");
+    selectSample("multi",false);
     if (result) onApply(result, sourceLabel());
+    else dialog.showModal();
   };
   refresh();
 
-  return {
+  async function restoreSlots(inputs) {
+    const restored = await Promise.all(slots.map(async ({ key }) => {
+      const entry = inputs[key];
+      const slot = emptySlot();
+      if (samples.has(entry?.sample)) {
+        slot.staged = entry.staged;
+        slot.run = entry.run;
+        slot.revision = entry.revision;
+        slot.file = sampleFiles(entry.sample, entry.staged, entry.run, entry.revision)[key];
+        slot.name = slot.file.name;
+        slot.sample = true;
+      } else if (entry?.ref) {
+        slot.ref = entry.ref;
+        slot.name = entry.ref.name;
+        try {
+          await parseSlot(slot, await workspace().store.getFile(entry.ref));
+        } catch {
+          slot.error = "原件读取失败，请重新打开记录或更换文件。";
+        }
+      }
+      return [key, slot];
+    }));
+    return Object.fromEntries(restored);
+  }
+  const api = {
+    renderRecovery,
+    get draftReport() { return draftReport; },
+    async checkApplied(h, reload = false) {
+      if (!h?.inputs) return "缺少本单三表，请核对原件。";
+      if (!reload && JSON.stringify(h.inputs) === JSON.stringify(currentSlots()))
+        return verifyRestored(h,draftReport);
+      const original = await restoreSlots(h.inputs);
+      if (Object.values(original).some(slot=>!slot.file)) return verifyRestored(h,null);
+      const files = Object.fromEntries(slots.map(({key})=>[key,original[key].file]));
+      const report = reconcileFiles(files);
+      return reviewArchive(files,report)?.note || verifyRestored(h,report);
+    },
     updateSchoolStaging(staged) {
       if (!Number.isInteger(staged) || staged < 0 || staged > 65 || activeSample !== "change") return false;
-      const file = sampleFiles("change", staged).prep;
-      state.prep = { ...emptySlot(), sample: true, name: file.name, file, staged };
+      const run = state.prep.run;
+      const file = sampleFiles("change", staged, run).prep;
+      state.prep = { ...emptySlot(), sample: true, name: file.name, file, staged, run };
       refresh();
       onApply(result, sourceLabel());
       return true;
     },
-    startSample(kind) {
+    startSample(kind, run) {
       if (!samples.has(kind)) return;
-      selectSample(kind, false);
+      selectSample(kind, false, run);
       if (result) onApply(result, sourceLabel());
+      else dialog.showModal();
     },
     snapshot() {
       if (Object.values(state).some(slot => slot.unsaved)) return null;
       return {
         selectedSample, activeSample, open: dialog.open,
-        slots: Object.fromEntries(slots.map(({ key }) => [key, slotEntry(state[key])])),
+        slots: currentSlots(),
       };
     },
     async restore(saved) {
-      const restored = await Promise.all(slots.map(async ({ key }) => {
-        const entry = saved.slots[key];
-        const slot = emptySlot();
-        if (samples.has(entry?.sample)) {
-          slot.staged = entry.staged;
-          slot.file = sampleFiles(entry.sample, entry.staged)[key];
-          slot.name = slot.file.name;
-          slot.sample = true;
-        } else if (entry?.ref) {
-          slot.ref = entry.ref;
-          slot.name = entry.ref.name;
-          try {
-            await parseSlot(slot, await workspace().store.getFile(entry.ref));
-          } catch {
-            slot.error = "原件读取失败，请重新打开记录或更换文件。";
-          }
-        }
-        return [key, slot];
-      }));
+      const restored = await restoreSlots(saved.slots);
       selectedSample = samples.has(saved.selectedSample) ? saved.selectedSample : "change";
       activeSample = saved.activeSample;
-      Object.assign(state, Object.fromEntries(restored));
+      Object.assign(state, restored);
+      const revision = state.after.revision;
+      if (revision) {
+        third.elements.quantity.value = revision.quantity;
+        third.elements.due.value = revision.due;
+      }
       refresh();
       if (saved.open && !dialog.open) dialog.showModal();
       if (!saved.open && dialog.open) dialog.close();
     },
   };
+  find("#ri-recover button").onclick = async () => {
+    const h = activeOrder();
+    if (!h?.inputs) return;
+    const held = heldFor(h);
+    const kinds = slots.map(({key})=>h.inputs[key]?.sample);
+    const selectedSample = kinds.find(Boolean) || "change";
+    const activeSample = kinds.every(k=>k===selectedSample) ? selectedSample : null;
+    const body = find(".ri-body");
+    body.inert = true;
+    try {
+      if (held && JSON.stringify(held.draft.slots) !== JSON.stringify(currentSlots())) {
+        await api.restore({...held.draft,open:true});
+        onChange("找回待核草稿 · " + held.order + " · " + held.version);
+        return;
+      }
+      if (held && !window.confirm("订单 " + held.order + " 的 " + held.version + " 改单已核实撤回，确认沿用 " +
+        versionOf(h.result) + " 的待办与已登记凭证？仅改变本次模拟。")) return;
+      await api.restore({slots:h.inputs,selectedSample,activeSample,open:dialog.open});
+      if (held) {
+        onChange("撤下待核草稿 · " + held.order + " · " + held.version, {order:held.order,version:held.version});
+        refresh();
+      } else onChange("恢复作业单三表 · " + h.result.orderId);
+    } finally {
+      body.inert = false;
+    }
+  };
+  return api;
 }

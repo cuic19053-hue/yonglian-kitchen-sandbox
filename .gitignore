@@ -1,6 +1,46 @@
+# Local dependencies and build caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.vite/
+.wrangler/
+.DS_Store
+*.log
+coverage/
+test-results/
+playwright-report/
+
+# Local configuration, user files and storage
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.local/
+.yl-browser-*/
+.runner/
+.wechat-cli/
+.workspace-data/
+private/
+uploads/
+*.db
+*.db-*
+*.sqlite*
+*.silk
+*.dat
+/outputs/
+*.zip
+!/演示样例/01-减量复算-合成.zip
+
+# Project-specific rules
 node_modules/
 dist/
 .env.local
 .DS_Store
 .workspace-data/
 .wrangler/
+/本机演示包/永联17-本机演示-*.zip

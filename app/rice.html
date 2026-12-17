@@ -3,25 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#172834" />
+    <meta name="theme-color" content="#133938" />
     <link rel="icon" href="data:," />
     <title>学校大米改单 · 永联智膳 5D 仓储演示</title>
     <link rel="stylesheet" href="./src/rice.css" />
+    <link rel="stylesheet" href="./src/rice-dispatch.css" />
   </head>
   <body>
     <a class="skip-work" href="#dispatch-main">跳到仓库作业区</a>
     <header class="appbar">
-      <a class="brand" href="./line.html" title="返回永联运营主场景"
-        ><i data-i="layers-3"></i><b>永联智膳</b></a
-      >
+      <a class="brand" href="./line.html" title="返回永联运营主场景">
+        <svg class="granary" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M4 33V14L20 5l16 9v19h-9m-14 0H4" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M20 12q-6 6 0 10 6-4 0-10M10 18q0 7 9 9-1-8-9-9m20 0q0 7-9 9 1-8 9-9M10 26q1 7 9 9-1-8-9-9m20 0q-1 7-9 9 1-8 9-9" fill="currentColor"/>
+        </svg><b>永联智膳</b>
+      </a>
       <span class="app-name">永润智配事业部 · 仓储调度</span>
       <nav aria-label="演示工具">
+        <span class="simulated">独立模拟</span>
         <button id="projector-mode" type="button" aria-pressed="false">投屏视图</button>
         <button id="configure">
           <i data-i="sliders-horizontal"></i>演示设置
         </button>
-        <a href="./line.html"
-          ><i data-i="arrow-left"></i><span>运营主场景</span></a
+        <a href="./line.html?case=meal-change" title="按午餐订单份数单独试算，不换算袋数"
+          ><i data-i="arrow-left"></i><span>供餐影响试算</span></a
         >
       </nav>
     </header>
@@ -33,38 +38,85 @@
           </p>
           <h1>学校大米改单</h1>
         </div>
-        <div class="case-tools">
+        <button class="tools-jump file-only" aria-controls="case-tools" type="button">切换示例与导出 ↓</button>
+        <div class="case-tools" id="case-tools">
           <button id="try-school" class="subtle">65 袋换品示例</button>
           <button id="try-multi" class="subtle">多行交接示例</button>
           <button id="open-import" class="subtle">
             <i data-i="files"></i>导入三份表
           </button>
           <button id="source" class="subtle">案例依据</button>
+          <button id="file-export" class="subtle file-only"><i data-i="file-check-2"></i>交接清单 CSV</button>
+          <button id="exit-file" class="subtle file-only">返回手动演示</button>
         </div>
       </header>
       <section id="file-context" aria-label="当前文件核对结果" hidden>
+        <p id="newer-draft" role="status" hidden></p>
         <header class="handover-head">
-          <div class="handover-order"><b id="file-order-id"></b><div class="handover-links"><span id="file-origin"></span><button type="button" id="open-shift" aria-haspopup="dialog">整单交班 ↗</button></div></div>
+            <div class="handover-order"><b id="file-order-id"></b><div class="handover-links"><span id="file-origin"></span><button type="button" id="open-shift" aria-haspopup="dialog">整单交班 ↗</button><button type="button" id="open-roster" aria-haspopup="dialog" hidden>全部订单</button></div></div>
           <dl class="handover-counts" aria-label="按交接状态定位" aria-live="polite">
             <div><dt><button type="button" data-queue-status="待处置" aria-controls="queue-lines" aria-describedby="count-pending">待处置</button></dt><dd id="count-pending">0</dd></div>
             <div><dt><button type="button" data-queue-status="已完成" aria-controls="queue-lines" aria-describedby="count-done">已完成</button></dt><dd id="count-done">0</dd></div>
             <div><dt><button type="button" data-queue-status="需复核" aria-controls="queue-lines" aria-describedby="count-review">需复核</button></dt><dd id="count-review">0</dd></div>
           </dl>
-          <button id="file-export" class="subtle">交接清单 CSV</button>
         </header>
         <div class="handover-controls">
-          <label>当前作业行 <select id="file-line"></select></label>
-          <button id="exit-file" class="subtle">返回手动演示</button>
+          <label><span>当前作业行</span> <select id="file-line"></select></label>
         </div>
-        <div id="queue-lines" role="group" aria-label="同状态作业行"></div>
-        <details id="handover-review" hidden><summary></summary><ul></ul></details>
+        <div class="queue-strip">
+          <div id="queue-lines" role="group" aria-label="同状态作业行"></div>
+          <button id="file-next" class="subtle" hidden>下一待处置行<i data-i="chevron-right"></i></button>
+        </div>
       </section>
       <div class="layout">
+        <aside class="order-card dispatch-ticket" id="file-order" aria-label="当前行改单作业" tabindex="-1" hidden>
+          <div class="order-header">
+            <div class="section-title">
+              <i data-i="clipboard-list"></i><h2 id="file-role"></h2>
+            </div>
+            <span id="ticket-due"></span>
+            <span class="state-tag" id="file-tag"></span>
+          </div>
+          <div class="order-body">
+            <div id="file-versions" aria-label="本行商品与作业数量"></div>
+            <div id="file-route" hidden>
+              <i data-i="route"></i><strong></strong><b></b>
+              <span id="repeat-note" role="status" hidden>连点已拦截<span>，请核对余量</span></span>
+            </div>
+            <div class="operation">
+              <h3 id="file-title"></h3>
+              <p id="file-detail"></p>
+            </div>
+            <div class="action-footer">
+              <button id="open-count" type="button" aria-haspopup="dialog" hidden>分批登记</button>
+              <button id="file-confirm" class="primary"></button>
+              <button id="reset-staging" class="subtle" type="button" hidden>恢复原值</button>
+              <button id="apply-staging" class="primary" type="submit" form="school-staging" hidden>重算任务</button>
+              <button type="button" id="check-draft" class="primary" hidden>核对新版草稿</button>
+              <button id="edit-review-note" class="primary" hidden>登记复核备注</button>
+              <button id="file-review" class="subtle" hidden>查看三表明细</button>
+            </div>
+            <div id="review-record" hidden><strong>复核备注</strong><p></p></div>
+            <section class="proof-shelf" aria-label="本行凭据">
+              <div class="proof-switch">
+                <i data-i="files"></i><h3>行凭据</h3>
+                <div role="group" aria-label="切换凭据">
+                  <button type="button" data-proof="old" aria-controls="file-evidence">原单</button>
+                  <button type="button" data-proof="dock" aria-controls="file-evidence">备货单</button>
+                  <button type="button" data-proof="new" aria-controls="file-evidence">新版</button>
+                  <button type="button" data-proof="receipts" aria-controls="file-evidence">凭证</button>
+                </div>
+              </div>
+              <div id="file-evidence" class="evidence" role="region" tabindex="0" aria-label="本行凭据明细" aria-live="polite"></div>
+            </section>
+            <a href="#warehouse-title" class="mobile-order-link"><i data-i="warehouse"></i>查看仓库货位</a>
+          </div>
+        </aside>
         <section class="scene-card" aria-label="仓库三维场景">
           <div class="scene-heading">
             <div class="section-title">
               <i data-i="warehouse"></i>
-              <h2 id="warehouse-title">粮油仓</h2>
+              <h2 id="warehouse-title" tabindex="-1">粮油仓</h2>
               <span class="tag">5D 推演</span>
             </div>
             <div class="views" aria-label="仓库视角">
@@ -79,7 +131,6 @@
               </button>
             </div>
           </div>
-          <div id="file-route" hidden><span>5D 货位</span><strong></strong><b></b></div>
           <div class="scene-frame">
             <div id="rice-world"></div>
             <div class="scene-overlay">
@@ -166,50 +217,17 @@
             </button>
           </div>
         </aside>
-        <aside
-          class="order-card"
-          id="file-order"
-          aria-label="导入订单的单据与处置"
-          tabindex="-1"
-          hidden
-        >
-          <div class="order-header">
-            <div class="section-title">
-              <i data-i="clipboard-list"></i>
-              <h2>文件核对作业单</h2>
+        <section class="file-only line-log" aria-label="本行交接记录">
+            <div class="receipt-entry">
+              <i data-i="file-check-2"></i>
+              <p class="file-note" id="receipt-note"></p>
             </div>
-            <span class="state-tag" id="file-tag"></span>
-          </div>
-          <div class="order-body">
-            <div class="operation">
-              <div class="role">
-                <i data-i="warehouse"></i><b id="file-role"></b>
-              </div>
-              <h3 id="file-title"></h3>
-              <p id="file-detail"></p>
-            </div>
-            <form id="school-staging" hidden>
+            <form id="school-staging" autocomplete="off" hidden>
               <label for="school-staged">改单时已拣旧米</label>
               <span><input id="school-staged" name="staged" type="number" min="0" max="65" step="1" inputmode="numeric" autocomplete="off" required> 袋</span>
               <button type="submit">重算任务</button>
             </form>
-            <div id="review-record" hidden><strong>复核备注</strong><p></p></div>
-            <div class="order-versions" id="file-versions"></div>
-            <div id="file-evidence" class="evidence" aria-live="polite"></div>
-            <p class="file-note">
-              货位仅显示本行，退库与补拣为本页推演。
-            </p>
-          </div>
-          <div class="action-footer">
-            <a href="#file-order" class="mobile-order-link"
-              ><i data-i="clipboard-list"></i>查看作业单</a
-            >
-            <button id="file-confirm" class="primary"></button>
-            <button id="edit-review-note" class="primary" hidden>登记复核备注</button>
-            <button id="file-next" class="subtle" hidden>下一待处置行</button>
-            <button id="file-review" class="subtle" hidden>查看三表明细</button>
-          </div>
-        </aside>
+        </section>
         <section class="timeline" aria-label="作业时间线">
           <div class="time-head">
             <div class="section-title">
@@ -230,15 +248,66 @@
             />
             <div id="steps"></div>
           </div>
+          <div class="file-only" id="replay-status" hidden>
+            <span role="status"></span>
+            <button type="button" id="return-live">返回当前节点</button>
+          </div>
+          <a class="file-only mobile-order-link" href="#file-order"><i data-i="clipboard-list"></i>返回本行作业单</a>
         </section>
       </div>
+      <details class="file-only" id="handover-review" hidden><summary></summary><ul></ul></details>
       <p role="status" class="workspace-note" data-workspace-status></p>
     </main>
-    <dialog id="shift-sheet" aria-labelledby="shift-title">
+    <dialog id="count-dialog" aria-labelledby="count-title">
+      <form id="count-form">
+        <div class="dialog-title"><h2 id="count-title">分批登记</h2><button type="button" id="count-close">取消</button></div>
+        <p id="count-source"></p>
+        <label for="count-qty" id="count-label"></label>
+        <input type="number" id="count-qty" required min="0" step="any" inputmode="decimal" autocomplete="off" aria-describedby="count-help count-preview" autofocus>
+        <small id="count-help">计入前班已登记的数量。请先核对实物与凭证，只填本版、本行、当前动作的累计量。</small>
+        <p id="count-preview" role="status"></p>
+        <button class="primary" type="submit" id="count-commit" disabled>确认登记</button>
+      </form>
+    </dialog>
+    <dialog id="save-guard" aria-labelledby="save-title">
+      <h2 id="save-title">核对仓库凭证</h2>
+      <p role="status" id="save-reason"></p>
+      <button id="save-retry" class="primary" hidden>重新读取最新记录</button>
+    </dialog>
+    <dialog id="rice-history" aria-labelledby="rice-history-title">
+      <h2 id="rice-history-title"></h2>
+      <p id="past-summary"></p>
+      <div id="past-rows"></div>
+      <button id="back-live" class="primary">返回当前作业单</button>
+    </dialog>
+      <dialog id="roster" aria-labelledby="roster-title">
+        <header><div><small>当前模拟工作区</small><h2 id="roster-title">全部订单交接</h2></div>
+          <form method="dialog"><button autofocus>关闭</button></form>
+        </header>
+        <div class="roster-tools">
+          <select id="roster-status" aria-label="按交接状态筛选">
+            <option>待交接</option><option>作业暂停</option><option>需复核</option><option>待处置</option>
+            <option>常规备货</option><option>已完成</option><option>全部</option>
+          </select>
+          <input id="roster-query" type="search" placeholder="搜单号、品规、凭证" aria-label="搜索全部订单">
+          <button id="roster-refresh" type="button">重查</button>
+        </div>
+        <p id="roster-info" role="status"></p>
+        <div id="roster-list" tabindex="0" aria-label="订单行"></div>
+        <footer>
+          <button id="roster-export" type="button" disabled>筛选结果 CSV</button>
+          <button id="roster-ledger" type="button" disabled>全部凭证 CSV</button>
+          <p>点行返回作业单核对。全部凭证不受筛选影响，按订单分别编号。暂停行不列作业余量。</p>
+        </footer>
+      </dialog>
+      <dialog id="shift-sheet" aria-labelledby="shift-title">
       <header><div><small id="shift-origin"></small><h2 id="shift-title">整单交班</h2></div><form method="dialog"><button autofocus>关闭</button></form></header>
       <p id="shift-summary"></p>
-      <div id="shift-lines"></div>
-      <footer><button id="copy-shift" type="button">复制交班摘要</button><span id="shift-message" role="status"></span></footer>
+      <div class="restart-launch"><button id="open-restart" type="button" aria-haspopup="dialog">按余量重排 ↗</button><span>学校换米示例 · 中断后核交期</span></div>
+      <p id="restart-error" role="alert"></p>
+      <div id="shift-lines" role="region" aria-label="整单交接明细" tabindex="0"></div>
+      <footer><button id="copy-shift" type="button">复制交班摘要</button><button id="export-receipts" type="button" disabled>暂无确认凭证</button><span id="shift-message" role="status"></span></footer>
+      <p id="shift-hint"></p>
       <textarea id="shift-text" aria-label="可复制的交班摘要" readonly hidden></textarea>
     </dialog>
     <dialog id="review-editor" aria-labelledby="review-editor-title">

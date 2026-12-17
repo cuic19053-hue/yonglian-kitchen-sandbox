@@ -84,6 +84,7 @@ for (const [width, height] of [[1280, 720], [1024, 768], [360, 640]]) {
     assert.equal(await page.locator("#file-confirm").innerText(), "确认退库 3 袋");
     await page.locator("#file-line").selectOption("0");
     await page.locator("#file-confirm").click();
+    await page.locator("#save-guard").waitFor({ state: "hidden" });
     assert.match(await page.locator("#file-route").innerText(), /待拣货位 → 待发区[\s\S]*补拣 12 箱/);
     await page.locator("#rice-world [data-zone=new]").click();
     assert.match(await page.locator("#file-evidence").innerText(), /新版.*第2行/s);
@@ -184,6 +185,7 @@ test("all-review imports isolate two blocked lines and keep replacement drafts i
 test("a pre-queue snapshot restores its live stage and accepts its first review note", async t => {
   const page = await open(t);
   await page.locator("#file-confirm").click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await saved(page);
   // Recreate a snapshot written before detailed evidence rows and review notes.
   const path = "**/api/workspaces/rice/snapshot";
@@ -216,6 +218,7 @@ test("shift handover groups every line, retains unresolved evidence and follows 
   assert.match(await page.locator('#shift-lines [data-status="需复核"]').innerText(), /交早班核查备货原件/);
   await first.click();
   await page.locator("#file-confirm").click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await page.locator("#open-shift").click();
   assert.match(await first.innerText(), /已退.*6 袋.*待补拣.*12 箱/s);
   assert.doesNotMatch(await first.innerText(), /待退/);

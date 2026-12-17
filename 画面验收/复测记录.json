@@ -1,0 +1,444 @@
+{
+  "项目": "17 · 学校改单 · 本机模拟验收",
+  "说明": "同一输入，两个独立工作区，凭证不能跨窗口累加。以下记录与改后主流程截图逐笔对应。其他截图、录屏和故障重试分别使用独立测试单。",
+  "版本": {
+    "前端SHA256": "9748bbd1616456b86ac825d185e0f9e3e5e3e4135b1ca6b13b36e6955a3e95b0",
+    "node": "v24.13.0",
+    "Chrome": "159.0.8154.59"
+  },
+  "核对": [
+    {
+      "窗口": "桌面",
+      "尺寸": [
+        1366,
+        768
+      ],
+      "改前品规纵向范围": [
+        516,
+        643
+      ],
+      "改后品规纵向范围": [
+        248,
+        458
+      ],
+      "备货原行": "关联备货单  DEMO-P01 · 12 袋 · 演示-备货记录.csv 第2行  DEMO-P02 · 8 袋 · 演示-备货记录.csv 第3行",
+      "退库前": "确认退库 20 袋",
+      "退库并刷新后": "确认补拣 65 袋",
+      "完成并刷新后": "本行已完成备货复核",
+      "截图与CSV凭证号对应": true,
+      "按订单版本行品规单位动作复算": {
+        "DEMO-065 / V1 / V2 / 10 / RICE-A / 25 kg/袋 / 袋 / 退库": 20,
+        "DEMO-065 / V1 / V2 / 10 / RICE-B / 20 kg/袋 / 袋 / 补拣": 65
+      },
+      "逐笔凭证CSV回读": [
+        {
+          "记录性质": "模拟确认",
+          "登记顺序": "1",
+          "订单号": "DEMO-065",
+          "原版本": "V1",
+          "生效版本": "V2",
+          "行号": "10",
+          "动作": "退库",
+          "商品编码": "RICE-A",
+          "品名": "A 大米",
+          "规格": "25 kg/袋",
+          "单位": "袋",
+          "本次移动量": "20",
+          "本版同向累计": "20",
+          "新交期": "2026-12-15",
+          "关联备货单号": "DEMO-P01 / DEMO-P02",
+          "确认时间UTC": "2026-12-17T11:40:17.620Z",
+          "凭证号": "f234af28-ba2c-4514-a1db-03138c9b4a77"
+        },
+        {
+          "记录性质": "模拟确认",
+          "登记顺序": "2",
+          "订单号": "DEMO-065",
+          "原版本": "V1",
+          "生效版本": "V2",
+          "行号": "10",
+          "动作": "补拣",
+          "商品编码": "RICE-B",
+          "品名": "普通大米",
+          "规格": "20 kg/袋",
+          "单位": "袋",
+          "本次移动量": "65",
+          "本版同向累计": "65",
+          "新交期": "2026-12-15",
+          "关联备货单号": "DEMO-P01 / DEMO-P02",
+          "确认时间UTC": "2026-12-17T11:40:20.956Z",
+          "凭证号": "7d4be05b-8088-458b-8ef3-0f799d97e005"
+        }
+      ]
+    },
+    {
+      "窗口": "手机",
+      "尺寸": [
+        390,
+        844
+      ],
+      "改前品规纵向范围": [
+        966,
+        1093
+      ],
+      "改后品规纵向范围": [
+        266,
+        460
+      ],
+      "备货原行": "关联备货单  DEMO-P01 · 12 袋 · 演示-备货记录.csv 第2行  DEMO-P02 · 8 袋 · 演示-备货记录.csv 第3行",
+      "退库前": "确认退库 20 袋",
+      "退库并刷新后": "确认补拣 65 袋",
+      "完成并刷新后": "本行已完成备货复核",
+      "截图与CSV凭证号对应": true,
+      "按订单版本行品规单位动作复算": {
+        "DEMO-065 / V1 / V2 / 10 / RICE-A / 25 kg/袋 / 袋 / 退库": 20,
+        "DEMO-065 / V1 / V2 / 10 / RICE-B / 20 kg/袋 / 袋 / 补拣": 65
+      },
+      "逐笔凭证CSV回读": [
+        {
+          "记录性质": "模拟确认",
+          "登记顺序": "1",
+          "订单号": "DEMO-065",
+          "原版本": "V1",
+          "生效版本": "V2",
+          "行号": "10",
+          "动作": "退库",
+          "商品编码": "RICE-A",
+          "品名": "A 大米",
+          "规格": "25 kg/袋",
+          "单位": "袋",
+          "本次移动量": "20",
+          "本版同向累计": "20",
+          "新交期": "2026-12-15",
+          "关联备货单号": "DEMO-P01 / DEMO-P02",
+          "确认时间UTC": "2026-12-17T11:40:27.411Z",
+          "凭证号": "41464d62-d618-4289-bc0f-548b9d5e21d1"
+        },
+        {
+          "记录性质": "模拟确认",
+          "登记顺序": "2",
+          "订单号": "DEMO-065",
+          "原版本": "V1",
+          "生效版本": "V2",
+          "行号": "10",
+          "动作": "补拣",
+          "商品编码": "RICE-B",
+          "品名": "普通大米",
+          "规格": "20 kg/袋",
+          "单位": "袋",
+          "本次移动量": "65",
+          "本版同向累计": "65",
+          "新交期": "2026-12-15",
+          "关联备货单号": "DEMO-P01 / DEMO-P02",
+          "确认时间UTC": "2026-12-17T11:40:33.586Z",
+          "凭证号": "7876ca0b-220b-4b9a-b946-2f0227f02c5e"
+        }
+      ]
+    }
+  ],
+  "测试": [
+    {
+      "命令": "npm test",
+      "测试数": 104,
+      "通过": 104,
+      "失败": 0,
+      "跳过": 0,
+      "核对项目": [
+        "切换批次改变范围，CL-02 同车配送不传播异常",
+        "回拨到签收前，恢复车辆、节点、异常和可见证据",
+        "独立计划计算到达、份数、缺口和费用，禁用备用车后重新计算",
+        "延后发车和改变容量，联动两种方案；恰在截止时可供餐也计入",
+        "缺少签收时保留出库证据，明确待核查",
+        "离线指令提取，拒绝无关优先点与越界参数",
+        "补供试跑与方案卡共用时钟、装车和交接进度",
+        "车辆载单按历史单据核销，未签收仍为待核销",
+        "到站和司机回单不核销，外校回单无法抵扣，联签核销后可回拨",
+        "备货、发车、到站、收餐依次交岗，工单彼此独立",
+        "精整重排计入换型，急单和原单均可查验交期",
+        "错峰充电维持充电量，收紧出车窗口触发重新择时",
+        "空箱只有返仓才计入清洗，装载受容量限制，恰在截止也按时",
+        "入企路演复盘使用同一批餐，分别验证加台、调车和两者同时采用",
+        "食材按耗用计成本，库存只抵扣待采购量，避免重复入账",
+        "人员上限、开台时刻与费用一致，采用推荐方案后出库和配送联动",
+        "分区直发可提前供餐，顺序装车可复现对照方案",
+        "拦截整单时撤去相应装载和收入，保留已投入的人工及原料成本",
+        "共箱可回溯，跨车拆分守恒，装车不早于末箱出库或上一趟返厨",
+        "首趟保温箱按装车时间推进，交接签收早于供餐",
+        "在途故障保留位置，接驳后改派同车后续任务，避免撞车",
+        "合单多站在途中断，锁定已签站点并保留剩余餐箱",
+        "装车故障优先调空闲车辆，换车后按新发车时间装满",
+        "追加份数按当前订单累加，模型误报不能凭空扣减资源",
+        "按供餐时刻比较人车组合，恢复车辆后重新测算，保留原订单",
+        "停机和延误作用于实际产线、每次发车和后续返程",
+        "保留上传片区和拦截批次，零放行时禁用采用",
+        "多轮追问保留缺勤、订单和预算，增派与故障分开核实",
+        "实时插单保留已开工工序、已发车辆与未满一箱的原单",
+        "异常批次按整单隔离，独立替代批次受库存约束",
+        "比赛场景成本、迟供风险和年度净效益按同一数据结算",
+        "按分校验预算，把额外晚发时间带进地图、压力测试和报告",
+        "延误追问累加时长并可撤销，预算和生产约束留在当前轮",
+        "加单上限按最晚供餐计算，超过一份也会改变原客户的配送路线",
+        "文件订单的零散尾箱、原订单号和片区在追加后保留",
+        "模拟自动导入后调车费用只计一次，区分转岗和额外补员",
+        "任务按原料、实际工位和车次下发，批次召回按整单暂停",
+        "剩餐扣除未售收入及处置费，效益按可调营业天数外推",
+        "提前到 10:26 可接 50 份，试算、采用和回到首页的供餐时刻及利润一致",
+        "建议遵守预留时间、客户实际需求和批次拦截",
+        "建议排班的同车原单和追加单按实装份数计算迟供，备选排班复算通过",
+        "零扰动还原原计划，单独延误不改变出库，拦截期间停止推演",
+        "装车等末箱和返程车辆两者中较迟的一方，车次间空档能吸收延误",
+        "逐批替换模拟单据，重拉同一批不重复累计，改单及取消反映在总份数中",
+        "可回读下载的模板，跳过取消单，保留带逗号的客户名与自定义节拍",
+        "异常文件整批拒绝，避免部分覆盖",
+        "自定义每台人数、效率与单价同时影响排程与增支，非整箱订单逐站守恒",
+        "meal correction separates the change of demand from the change of resources by order and trip",
+        "uneven same-name orders remain separate, a reduction changes buying, and unchanged resources have no effect",
+        "missing orders, impossible resources, held batches and already started orders cannot be silently replanned",
+        "按事件找同屏峰值，区分等待、复核中和已出库的餐箱",
+        "末箱两案同一时刻打包完成，出库前的排队解释了 22 秒差距",
+        "任意一箱从实际备料起算，含排队的各段连续且不重复",
+        "一分钟对决的最后一批由出库复核决定，回放与预测一致",
+        "单台足够时不增支，双台不足时给出最大按时份数",
+        "订单增长 30% 时，增开工位只影响 10:30 之后的排队和出库",
+        "整批流转守恒，峰值订单下双台仍有迟交",
+        "离线指令拒绝小数、非整批和越界订单",
+        "模型协议联调：模型选择工具，服务端返回真实追溯与重算结果",
+        "01 approved reduction has read-only differences, never a second return",
+        "01 package refuses incomplete, mixed, reversed or extra members before the active draft changes",
+        "shipped, inconsistent, version-swapped and ambiguous data never expose a movement quantity",
+        "same quantity replacement changes goods and physically isolates only held stock",
+        "quantity reduction keeps the required goods and returns only the surplus",
+        "date-only and unchanged results do not release stock or generate picking work",
+        "swapped and duplicated exports cannot generate warehouse work",
+        "handover exports retain original units and sources for removed, added and uncertain lines",
+        "cumulative partial return and partial pick keep separate balances and guard bad retries",
+        "successor versions use actually staged product and quantity, including partial work",
+        "retained quantities and partial top-up sum exactly; ordinary demand is not a change task",
+        "a carry-over cannot be silently reset by a second copy of V3",
+        "saving a movement recomputes the order balance and rejects ambiguous versions",
+        "a held version follows its own order across switches until applied or explicitly withdrawn",
+        "V1–V3 independent item and unit balances, including a return to the original SKU",
+        "stable ids preserve leading zeroes and match reordered files without merging equal products",
+        "each identity field independently forces a full return and a pick in the revised unit",
+        "unchanged and date-only lines keep staged stock and expose only the normal outstanding demand",
+        "XLSX typed cells and CSV text yield the same dated items with physical source row numbers",
+        "delivery date normalization preserves time and rejects nonexistent dates",
+        "distinct tickets add exactly and duplicate ticket ids are scoped to an order line",
+        "missing prep rows require review even for unchanged goods; only an explicit zero confirms zero",
+        "missing documents and empty snapshots cannot masquerade as full additions or deletions",
+        "the engine accepts omitted optional columns in explicitly designated slots, including identical contents",
+        "partially provided comparison fields identify the affected row without declaring a replacement",
+        "mixed, repeated, incomplete and mismatched order/version metadata blocks the entire import",
+        "duplicate order lines retain both source locations and leave unaffected lines usable",
+        "unknown prep references, including after-only lines, make even apparently unpicked lines unverified",
+        "prep evidence must describe the original stock, with a ticket and a credible staged amount",
+        "invalid numeric cells never coerce to actionable stock",
+        "ambiguous header aliases and truncated required data produce source-specific issues",
+        "reconciliation is synchronous, repeatable, and leaves even frozen input rows untouched",
+        "the ticket presents independent balances, never the ordered quantity as the return task",
+        "date changes, ordinary work, cancellation and an absent prior line stay distinct",
+        "an earlier ticket shows order and prep separately, only positive physical receipts yield directions",
+        "stock is conserved by variety through return and replacement picking",
+        "invalid edits, overpicking and unconfirmed future events are rejected",
+        "anonymous credentials and workspace names isolate snapshots, history and files",
+        "a binary file spanning three storage parts round-trips with its original metadata",
+        "history lists newest first and retains the state of each snapshot",
+        "concurrent edits from the same revision commit one winner and return one conflict",
+        "replaying an operation returns its original revision even after a newer edit",
+        "a fresh server process recovers snapshots, history, files and operation receipts",
+        "a failed multichunk snapshot leaves the previous revision intact and can be retried",
+        "history searches all revisions and pages by a stable exclusive cursor"
+      ]
+    },
+    {
+      "命令": "npm run test:rice",
+      "测试数": 12,
+      "通过": 12,
+      "失败": 0,
+      "跳过": 0,
+      "核对项目": [
+        "plain rice.html opens the editable original workflow and replays the old order",
+        "school-change deep link on mobile exports the sample evidence and completes both moves",
+        "three uploaded files retain physical order and pick rows through return, pick and history",
+        "an unchanged revision and a deadline-only revision leave staged rice in place",
+        "missing, stale and ambiguous revisions export unresolved rows without any stock quantities",
+        "mobile warehouse handover follows live confirmations across rows and retains unresolved evidence",
+        "first-screen return confirmation is fully visible and clickable at 1280×720",
+        "first-screen return confirmation is fully visible and clickable at 1024×768",
+        "database restores the three originals, a replacement draft and the earlier handover independently",
+        "late upload cannot replace a newly selected sample and an unsaved original remains usable",
+        "projector handover processes an uploaded school order and retains completed moves after reload",
+        "school work ticket recalculates source rows, 5D route and saved handover at 0 and 8 bags"
+      ]
+    },
+    {
+      "命令": "npm run test:motion",
+      "测试数": 7,
+      "通过": 7,
+      "失败": 0,
+      "跳过": 0,
+      "核对项目": [
+        "desktop defers both arrows until acknowledgement and never animates history or restore",
+        "mobile 503 and retry preserve one receipt and do not replay the move",
+        "touch batch increments, held tap, date acknowledgement after switching lines and proof isolation",
+        "two rapid taps at the same point stop after one return",
+        "offline reduced motion, keyboard, empty source and corrected quantities",
+        "narrow phone, long file data and a different version chain keep units and proof entries readable",
+        "editing the sample cannot record the old count through proofs, replay or a later draft"
+      ]
+    },
+    {
+      "命令": "npm run test:handover",
+      "测试数": 58,
+      "通过": 58,
+      "失败": 0,
+      "跳过": 0,
+      "核对项目": [
+        "meal change, restore and customer export at width 1366",
+        "meal change, restore and customer export at width 375",
+        "01 archive stays read-only after correction, re-open and CSV renaming · HTTP",
+        "01 archive stays read-only after correction, re-open and CSV renaming · file",
+        "offline first launch without URL options keeps both orders with networking disabled",
+        "a previously loaded 01 archive cannot revive a historic transfer after upgrade",
+        "pre-ledger change keeps applied ID, progress and real receipt count",
+        "pre-ledger date keeps applied ID, progress and real receipt count",
+        "pre-ledger unchanged keeps applied ID, progress and real receipt count",
+        "offset presses cannot pick immediately after return · touch file",
+        "offset presses cannot pick immediately after return · mouse HTTP",
+        "offset press after batch cannot register the remainder under the closed dialog",
+        "offset press after replay or recalculation cannot create the first receipt",
+        "offset press on manual order confirmation cannot also return the rice",
+        "short screen keeps the repeat warning above the control and does not lock the next line",
+        "65 bags: saved return, timeline, school and multi resume, historical preview, exports · HTTP",
+        "65 bags: saved return, timeline, school and multi resume, historical preview, exports · file",
+        "two independent sessions sharing a synthetic workspace: only one return is accepted",
+        "temporary service failure never advances a task before retry",
+        "lost acknowledgement reuses operation and receipt",
+        "closed tab with unacknowledged receipt · unavailable",
+        "closed tab with unacknowledged receipt · committed",
+        "closed tab with unacknowledged receipt · moved-on",
+        "an unacknowledged request stays with its own anonymous workspace on the same tab",
+        "an always-visible second screen notices a committed return without attempting a write",
+        "V3 from 0 to 50 bags, V2 arriving late stays blocked",
+        "V3 from 65 to 50 bags, V2 arriving late stays blocked",
+        "V3 from 0 to 65 bags, V2 arriving late stays blocked",
+        "V3 from 65 to 65 bags, V2 arriving late stays blocked",
+        "V3 from 65 to 70 bags, V2 arriving late stays blocked",
+        "independent uploads keep correct receipts when rows and file names change, correction unblocks one row",
+        "server rejects an old progress snapshot even with the newest storage revision",
+        "a missing original on resume pauses actions until the matching file is supplied",
+        "mobile split return, duplicate input, 25 picked and V3 need 50 after a shift change",
+        "unchanged and deadline-only goods keep the remaining ordinary work separate",
+        "a parked V3 suspends V2 and a returning client checks the latest order before picking",
+        "holding Enter must not confirm a second movement after a receipt or replay · HTTP",
+        "holding Enter must not confirm a second movement after a receipt or replay · file",
+        "a held draft survives changing orders and loading other evidence · HTTP",
+        "a held draft survives changing orders and loading other evidence · file",
+        "all-order handoff reopens at the right line and separates holds from live balances · HTTP",
+        "all-order handoff reopens at the right line and separates holds from live balances · file",
+        "all-order export checks the saved revision even before the next focus event",
+        "all-order review catches a missing source in a different order with no writes",
+        "two held orders stay separate when one has a missing V3 pick file",
+        "withdrawing a draft requires an explicit decision and keeps the prior receipt",
+        "same-browser tab cannot act on a return completed elsewhere · HTTP",
+        "same-browser tab cannot act on a return completed elsewhere · file",
+        "resume at the live action after viewing the pallet and history on a phone · HTTP",
+        "resume at the live action after viewing the pallet and history on a phone · file",
+        "short screens keep partial returns and date checks on the first screen after switching orders",
+        "status shortcuts, current action and 5D locations at 1280×720",
+        "status shortcuts, current action and 5D locations at 1024×768",
+        "status shortcuts, current action and 5D locations at 360×640",
+        "review note persists with its order, line and physical receipts across reload, manual mode and both CSV entries",
+        "all-review imports isolate two blocked lines and keep replacement drafts independent of the applied vouchers",
+        "a pre-queue snapshot restores its live stage and accepts its first review note",
+        "shift handover groups every line, retains unresolved evidence and follows live confirmations"
+      ]
+    }
+  ],
+  "通过合计": 181,
+  "录屏帧数": 258,
+  "离线验收": [
+    "PASS 1366 24 image comparisons, 32 states, 12 short screens, 10 repeat comparisons, 4 recorded moves, no network or unhandled errors",
+    "PASS 390 24 image comparisons, 32 states, 12 short screens, 10 repeat comparisons, 4 recorded moves, no network or unhandled errors"
+  ],
+  "演示包": {
+    "文件": "永联17-本机演示-699a484613.zip",
+    "字节": 6129366,
+    "SHA256": "699a4846139e758678b9c1cff1466737640262e0e80940334b24957133adccc0",
+    "解压回读": [
+      "1366x768 CMD P-50 and V3 PASS [[\"V2\",\"退库\",\"20\",\"袋\"],[\"V2\",\"补拣\",\"25\",\"袋\"],[\"V3\",\"补拣\",\"25\",\"袋\"]]",
+      "360x640 FILE P-50 and V3 PASS [[\"V2\",\"退库\",\"20\",\"袋\"],[\"V2\",\"补拣\",\"25\",\"袋\"],[\"V3\",\"补拣\",\"25\",\"袋\"]]"
+    ]
+  },
+  "连点复测": [
+    {
+      "场景": "整行退库",
+      "尺寸": [
+        390,
+        844
+      ],
+      "修复前": [
+        "退库20袋",
+        "补拣65袋"
+      ],
+      "修复后": [
+        "退库20袋"
+      ],
+      "凭证明细": "连点/对照记录.json"
+    },
+    {
+      "场景": "分批登记",
+      "尺寸": [
+        390,
+        844
+      ],
+      "修复前": [
+        "退库7袋",
+        "退库13袋"
+      ],
+      "修复后": [
+        "退库7袋"
+      ],
+      "凭证明细": "连点/对照记录.json"
+    },
+    {
+      "场景": "回看返回",
+      "尺寸": [
+        360,
+        640
+      ],
+      "修复前": [
+        "退库20袋"
+      ],
+      "修复后": [],
+      "凭证明细": "连点/对照记录.json"
+    },
+    {
+      "场景": "重算已拣",
+      "尺寸": [
+        390,
+        844
+      ],
+      "修复前": [
+        "退库8袋"
+      ],
+      "修复后": [],
+      "凭证明细": "连点/对照记录.json"
+    },
+    {
+      "场景": "桌面鼠标",
+      "尺寸": [
+        1366,
+        768
+      ],
+      "修复前": [
+        "退库20袋",
+        "补拣65袋"
+      ],
+      "修复后": [
+        "退库20袋"
+      ],
+      "凭证明细": "连点/对照记录.json"
+    }
+  ]
+}

@@ -20,10 +20,11 @@ function browserCredential() {
   return credential;
 }
 
-export function openWorkspace(area, onStatus = () => {}) {
+export function openWorkspace(area, onStatus = () => {}, recovery) {
   if (!/^[a-z][a-z0-9-]{0,63}$/.test(area)) throw Error("工作区名称无效");
   const root = (location.origin === "https://cuic19053-hue.github.io" ? publicApi : "") + "/api/workspaces/" + area + "/";
-  const journalKey = project + ":pending:" + area;
+  const journalPrefix = project + ":pending:" + area;
+  let journalKey = journalPrefix;
   let revision = null;
   let queue = [];
   let running = null;
@@ -49,6 +50,24 @@ export function openWorkspace(area, onStatus = () => {}) {
     return response;
   }
   async function details(path) { return (await call(path)).json(); }
+  async function submit(request) {
+    return (await call("snapshot", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify(request) })).json();
+  }
+  async function send(op) {
+    const { durable, ...fields } = op;
+    const request = { base:revision, ...fields };
+    if (!durable || !recovery) return submit(request);
+    await recovery.stage(request);
+    try {
+      const result = await submit(request);
+      await recovery.remove(request.operation);
+      return result;
+    } catch (error) {
+      if ([400,409,413,507].includes(error.status)) await recovery.remove(request.operation);
+      throw error;
+    }
+  }
   function writeJournal() {
     try {
       if (queue.length) sessionStorage.setItem(journalKey, JSON.stringify({ revision, queue }));
@@ -60,8 +79,7 @@ export function openWorkspace(area, onStatus = () => {}) {
     running = (async () => {
       while (queue.length) {
         const op = queue[0];
-        const result = await (await call("snapshot", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ base: revision, ...op }) })).json();
+        const result = await send(op);
         revision = result.revision;
         queue.shift();
         writeJournal();
@@ -85,12 +103,17 @@ export function openWorkspace(area, onStatus = () => {}) {
   }
 
   return {
+    get savedRevision() {
+      return initialized && !blocked && !queue.length && !running ? revision : null;
+    },
     async load() {
       status("正在读取工作区…");
       try {
-        const latest = await details("snapshot");
+        let latest = await details("snapshot");
+        let message = "";
         revision = latest.revision;
         if (!initialized) {
+          if (recovery) journalKey = journalPrefix + ":" + await recovery.open(await browserCredential());
           let pending;
           try { pending = JSON.parse(sessionStorage.getItem(journalKey)); } catch {}
           if (Array.isArray(pending?.queue) && pending.queue.length && Number.isSafeInteger(pending.revision)) {
@@ -101,24 +124,29 @@ export function openWorkspace(area, onStatus = () => {}) {
               if (error.status !== 409) throw error;
               // Another tab committed first. Reload its saved version without replaying the stale draft.
               queue = []; writeJournal(); blocked = false;
-              const current = await details("snapshot"); revision = current.revision;
-              initialized = true; status("已恢复其他页面保存的最新记录"); return current.state;
+              message = "已恢复其他页面保存的最新记录";
             }
-            const current = await details("snapshot"); revision = current.revision;
-            initialized = true; status("已恢复数据库记录"); return current.state;
+            latest = await details("snapshot");
+          }
+          if (recovery) {
+            const result = await recovery.recover(latest, submit, () => details("snapshot"));
+            latest = result.latest;
+            message = result.message || message;
           }
         }
+        revision = latest.revision;
         initialized = true;
-        status(revision ? "已恢复数据库记录" : "数据库已连接");
+        status(message || (revision ? "已恢复数据库记录" : "数据库已连接"));
         return latest.state;
       } catch (error) { status("无法恢复 · " + error.message); throw error; }
     },
-    async save(state, label = "更新工作记录") {
+    async save(state, label = "更新工作记录", options = {}) {
       if (!initialized || blocked) {
         const error = Error(blocked ? "另一页面已更新，请刷新后继续" : "尚未读到工作区，请刷新后重试");
         status("未保存 · " + error.message); throw error;
       }
-      queue.push({ state: JSON.parse(JSON.stringify(state)), label: String(label).slice(0,180), operation: crypto.randomUUID() });
+      queue.push({ state: JSON.parse(JSON.stringify(state)), label: String(label).slice(0,180), operation: crypto.randomUUID(),
+        ...(options.durable && recovery && {durable:true}) });
       writeJournal();
       status("正在保存…");
       return flush();

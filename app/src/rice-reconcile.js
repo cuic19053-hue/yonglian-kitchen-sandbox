@@ -58,7 +58,7 @@ function parts(value) {
   };
 }
 
-function quantityOf(value, allowZero) {
+export function quantityOf(value, allowZero) {
   const token = cellText(value);
   if (!/^\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(token)) return null;
   const n = Number(token);
@@ -76,7 +76,7 @@ function quantityOf(value, allowZero) {
     : null;
 }
 
-function decimalTotal(values, subtract = false) {
+export function decimalTotal(values, subtract = false) {
   const terms = values.map(parts);
   const power = terms.reduce((min, term) => Math.min(min, term.power), 0);
   const total = terms.reduce((sum, term, i) => {
@@ -314,6 +314,43 @@ function readPicks(records, before, indexes, issues) {
   return picks;
 }
 
+function stockDiff(before, after, picks, changes, issues) {
+  const staged = decimalTotal(picks.map(p => p.quantity));
+  if (staged === null) issues.push("已拣合计超出可精确表示的范围");
+  else if (before && staged > before.quantity) issues.push("已拣合计超过原订单数量");
+  else {
+    const needed = after?.quantity ?? 0;
+    const keep = changes.includes("换品") ? 0 : Math.min(staged, needed);
+    const toReturn = decimalTotal([staged, keep], true);
+    const toPick = decimalTotal([needed, keep], true);
+    if (toReturn === null || toPick === null) issues.push("差额超出可精确表示的范围");
+    else return { staged, keep, toReturn, toPick, blocked:false };
+  }
+}
+
+// Validate a proposed action from the order lines and individual pick tickets.
+// A stored summary is never authoritative for the quantity of a new receipt.
+export function checkStockDiff(line) {
+  if (line.blocked) return;
+  const {before, after, picks} = line;
+  const invalid = () => { throw Error("行 " + line.id + " · 备货凭证与退补数量不符"); };
+  if (!before && !after || !before && picks.length || line.issues.length) invalid();
+  for (const item of [before,after].filter(Boolean)) {
+    if (!item.name || !item.unit || quantityOf(item.quantity,false) !== item.quantity) invalid();
+  }
+  const tickets = new Set();
+  for (const pick of picks) {
+    if (!pick.ticket || tickets.has(pick.ticket) || quantityOf(pick.quantity,true) !== pick.quantity) invalid();
+    tickets.add(pick.ticket);
+  }
+  const issues = [];
+  const changes = compare(before,after,issues);
+  if (issues.length || JSON.stringify(changes) !== JSON.stringify(line.changes) ||
+      (before && !picks.length)) invalid();
+  const calculated = stockDiff(before,after,picks,changes,issues);
+  if (!calculated || Object.entries(calculated).some(([key,value]) => line[key] !== value)) invalid();
+}
+
 // blocked at the top level means the import itself is unverified. For a valid
 // import, inspect line.blocked for isolated errors. NaN staged means unknown.
 // keep/toReturn/toPick are always zero when the line cannot be executed.
@@ -389,6 +426,8 @@ export function reconcileFiles({ before, after, prep } = {}) {
       inventory.indexes,
       local,
     );
+    if (oldItem && !picks.length && !blocked && !local.length)
+      local.push("原订单行 " + id + " 缺少备货凭证，请核对实物，未拣也需明确登记 0。");
     const line = {
       id,
       sources: {
@@ -408,20 +447,7 @@ export function reconcileFiles({ before, after, prep } = {}) {
       issues: local,
     };
     if (!blocked && !local.length) {
-      const staged = decimalTotal(picks.map((p) => p.quantity));
-      if (staged === null) local.push("已拣合计超出可精确表示的范围");
-      else if (oldItem && staged > oldItem.quantity)
-        local.push("已拣合计超过原订单数量");
-      else {
-        line.staged = staged;
-        const needed = newItem?.quantity ?? 0;
-        const keep = changes.includes("换品") ? 0 : Math.min(staged, needed);
-        const toReturn = decimalTotal([staged, keep], true);
-        const toPick = decimalTotal([needed, keep], true);
-        if (toReturn === null || toPick === null)
-          local.push("差额超出可精确表示的范围");
-        else Object.assign(line, { keep, toReturn, toPick, blocked: false });
-      }
+      Object.assign(line, stockDiff(oldItem, newItem, picks, changes, local));
     }
     if (line.blocked) {
       // Keep each disputed entry independent. These quantities are evidence only.

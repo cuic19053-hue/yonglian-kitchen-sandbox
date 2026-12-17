@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#103736">
+<title>学校改单 · 画面与动效验收</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#eff3ef;color:#123733;line-height:1.55}
+body,h1,h2,p,figure{margin:0}
+header{background:#103736;color:white}
+header>div,main{width:min(1470px,94vw);margin:auto}
+header>div,.bar,.tools,nav,figcaption,.labels{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+header>div{padding:14px 0;justify-content:space-between}
+header b{color:#ffce70;font-size:18px}
+header a{color:white}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+main{padding:21px 0 40px}
+h1{font-size:clamp(24px,2.6vw,35px);line-height:1.3}
+h2{font-size:clamp(18px,1.8vw,25px)}
+.lead{margin:8px 0 17px;color:#38554d}
+section{scroll-margin:12px;border-radius:13px;background:white;border:1px solid #cbdad4;overflow:hidden;margin-bottom:18px}
+.bar,figcaption,.labels{justify-content:space-between;padding:13px 18px}
+.tools{gap:7px}
+button,select,.link{font:inherit;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;min-height:40px;padding:6px 13px;color:#164139;background:white;border:1px solid #b3c9c1;cursor:pointer;text-decoration:none;max-width:100%}
+button:disabled{opacity:.45;cursor:default}
+:is(button,select,.link):enabled:hover,.link:hover{background:#e3f4ed}
+button[aria-pressed=true],button[aria-pressed=true]:hover{background:#006b59;color:white;border-color:#006b59}
+.group{display:flex;gap:4px}
+:focus-visible{outline:3px solid #cf6c0b;outline-offset:2px}
+a{color:#006653;text-underline-offset:3px}
+header a{color:white}
+.screen{display:grid;place-items:center;background:#dfe9e5;border-block:1px solid #d1e0db;padding:12px}
+.screen>a{display:block;max-width:100%}
+img,video{display:block;width:auto;max-width:100%;max-height:78vh;max-height:78svh;object-fit:contain;border-radius:5px;box-shadow:0 3px 10px #092f2420;margin:auto}
+img{cursor:zoom-in}
+#movie{cursor:pointer;max-height:max(225px,calc(100svh - 211px));background:#edf2f0}
+#play{min-width:64px;color:white;background:#006b59;border-color:#006b59}
+#play:hover{background:#005146}
+figcaption,.labels{font-size:15px;color:#405b55}
+figcaption a{white-space:nowrap}
+.note{padding:0 18px 14px;color:#4e6962;font-size:14px}
+.short-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;text-align:center;padding:0 12px}
+.short-pair img{max-height:64svh;margin-top:7px}
+.short-pair a{font-size:14px;text-decoration:none}
+.short-pair+ .note{margin-top:14px}
+#press-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;background:#edf3ef;padding:12px}
+#press-pair:not(.landscape){grid-template-columns:repeat(2,minmax(0,360px));justify-content:center}
+#press-pair figure{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0;text-align:center;min-width:0}
+#press-pair b,#press-pair span,#press-pair small{display:block}
+#press-pair b{font-size:17px;color:#854117}
+#press-pair figure+figure b{color:#006654}
+#press-pair span{font-weight:600;text-wrap:balance}
+#press-pair small{color:#4c675e;margin:2px auto 10px;font-size:14px;white-space:pre-line;text-wrap:balance}
+#press-pair img{max-height:60svh}
+#stepbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px 18px 0}
+#track{width:100%;accent-color:#006b59;min-width:0}
+#record{font-size:14px}
+.labels .tools{margin-left:auto}
+footer{color:#4d665d;font-size:14px}
+@media(max-width:650px){
+  header>div,main{width:95vw}
+  main{padding-top:16px}
+  nav{font-size:14px}
+  .bar,figcaption,.labels{padding:12px}
+  .tools{width:100%;gap:8px}
+  button,select,.link{font-size:14px;padding:6px 10px}
+  .screen{padding:5px}
+  .note{padding:0 12px 12px}
+  #stepbar{padding:12px 10px 0;gap:6px}
+  .lead{font-size:15px}
+  #press-pair{gap:6px;padding:9px 5px}
+  #press-pair b,#press-pair span{font-size:14px}
+  #press-pair small{font-size:12px}
+  #press-pair.landscape{grid-template-columns:1fr;gap:16px}
+}
+</style>
+</head>
+<body>
+<header><div><b>17　永润智配 · 仓库画面验收</b><nav aria-label="查看内容">
+  <a href="#compare">改前改后</a><a href="#motion">确认动效</a><a href="#rapid">连点复测</a><a href="#details">异常与交班</a><a href="../rice.html?case=school-change">打开离线沙盘 ↗</a>
+</nav></div></header>
+<main>
+<h1>学校改单，先退 20 袋再补 65 袋</h1>
+<p class="lead">独立合成单 DEMO-065，行 10，V1 → V2。以下是本机 Chrome 操作记录，手机采用触控视口模拟。点静态画面可看原图。<a href="复测记录.json">逐笔凭证与回归结果 ↗</a></p>
+<section id="compare" aria-labelledby="title-compare">
+  <div class="bar">
+    <h2 id="title-compare">同一窗口，切换改前改后</h2>
+    <div class="tools">
+      <select id="device" aria-label="截图尺寸"><option>桌面</option><option>手机</option></select>
+      <select id="scene" aria-label="操作节点">
+        <option value="">学校改单首屏</option><option value="–退库重开">退库后刷新</option><option value="–完成">补拣后刷新</option>
+        <option value="–多行">多行订单</option><option value="–复核">重复备货单</option><option value="全页">学校改单全页</option>
+      </select>
+      <div class="group" role="group" aria-label="页面版本">
+        <button type="button" id="old" aria-pressed="false">改前</button><button type="button" id="now" aria-pressed="true">改后</button>
+      </div>
+    </div>
+  </div>
+  <figure>
+    <div class="screen"><a id="full" target="_blank" rel="noopener" href="改后-桌面.png"><img id="picture" src="改后-桌面.png" alt="改后桌面学校改单首屏"></a></div>
+    <figcaption><span id="caption" role="status"></span><a id="measure" href="改后-实测.json">查看坐标和文案记录 ↗</a></figcaption>
+  </figure>
+</section>
+<section id="motion" aria-labelledby="title-motion">
+  <div class="bar">
+    <h2 id="title-motion">确认后，货物往哪走</h2>
+    <div class="tools">
+      <button id="play" type="button" aria-controls="movie">播放</button>
+      <select id="record" aria-label="选择动效"><option>桌面 · 退库 20 袋</option><option>桌面 · 补拣 65 袋</option><option>手机 · 退库 20 袋</option><option>手机 · 补拣 65 袋</option></select>
+      <select id="rate" aria-label="播放速度"><option value="1">原速</option><option value="0.5">半速</option><option value="0.25">四分之一速</option></select>
+    </div>
+  </div>
+  <div class="screen"><video id="movie" playsinline muted preload="auto" aria-label="模拟订单确认录屏"></video></div>
+  <div id="stepbar">
+    <button id="prev" aria-label="上一帧">← 上帧</button><input id="track" type="range" min="0" value="0" aria-label="定位录屏帧"><button id="next" aria-label="下一帧">下帧 →</button>
+  </div>
+  <div class="labels"><output id="stamp" aria-live="off"></output><div class="tools"><a id="raw" target="_blank" rel="noopener">单独播放 ↗</a><a href="动效/帧时序.json">帧时序 ↗</a></div></div>
+  <p class="note" id="direction"></p>
+</section>
+<section id="rapid" aria-labelledby="title-rapid">
+  <div class="bar">
+    <h2 id="title-rapid">手指点偏了，还会多记一笔吗？</h2>
+    <select id="press-case" aria-label="选择连点场景"></select>
+  </div>
+  <p id="press-path" class="note"></p>
+  <div id="press-pair" aria-live="polite">
+    <figure><b>修复前</b><span></span><small></small><a target="_blank" rel="noopener"><img alt="修复前" loading="lazy"></a></figure>
+    <figure><b>修复后</b><span></span><small></small><a target="_blank" rel="noopener"><img alt="修复后" loading="lazy"></a></figure>
+  </div>
+  <div class="labels"><span>两次点击都被浏览器识别为单击。上方数量来自刷新后回读的凭证。每次测试使用独立存档。</span><a href="连点/对照记录.json">查看坐标、间隔与凭证号 ↗</a></div>
+</section>
+<section id="details" aria-labelledby="title-details">
+  <div class="bar"><h2 id="title-details">换条件核对</h2><div class="tools">
+    <select id="detailDevice" aria-label="详情截图尺寸"><option>手机</option><option>桌面</option></select>
+    <select id="scenario" aria-label="选择异常或交班场景"></select>
+  </div></div>
+  <figure>
+    <div class="screen"><a id="large" target="_blank" rel="noopener"><img id="example" alt="模拟保存中断" loading="lazy"></a></div>
+    <figcaption id="comment" role="status"></figcaption>
+  </figure>
+</section>
+<section aria-labelledby="title-short">
+  <div class="bar">
+    <h2 id="title-short">短屏能否看清提示、点到确认</h2>
+    <select id="size" aria-label="短屏对照">
+      <option value="360×640-分批">360 × 640 · 分批退 2 袋后</option>
+      <option value="320×568-交期">320 × 568 · 仅改交期</option>
+      <option value="1024×600-分批">1024 × 600 · 分批退 2 袋后</option>
+      <option value="900×600-交期">900 × 600 · 仅改交期</option>
+      <option value="320×568-连点">320 × 568 · 连点已拦截</option>
+      <option value="360×640-连点">360 × 640 · 连点已拦截</option>
+    </select>
+  </div>
+  <div class="short-pair">
+    <a target="_blank" rel="noopener">本轮排版初版<img alt="短屏适配前" loading="lazy"></a>
+    <a target="_blank" rel="noopener">调整后<img alt="短屏适配后" loading="lazy"></a>
+  </div>
+  <p class="note">从学校单切换到多行订单，保留两个订单的入口。短屏先列货位、余量与按钮。拦截连点时，提示移到货位旁，按钮位置不变。每组均用无 WebGL 的离线页对照该项调整前后的排版。</p>
+</section>
+<footer>本机独立演示，未接入真实央厨、学校或 01 账套。主要视口为 1366 × 768 和 390 × 844，部分手机截图为完整滚动页。录屏保留每帧的相对到达时间，末帧停留 0.3 秒。帧间隔受测试机负载影响。</footer>
+</main>
+<script src="动效/帧时序.js"></script>
+<script src="连点/摘要.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const compact=matchMedia("(max-width:650px)").matches;
+let current=true;
+el("device").selectedIndex=compact?1:0;
+function compare(){
+  const device=el("device").value,scene=el("scene").value,prefix=current?"改后":"改前";
+  const path=prefix+"-"+device+scene+".png";
+  el("old").setAttribute("aria-pressed",!current);
+  el("now").setAttribute("aria-pressed",current);
+  el("full").href=el("picture").src=path;
+  el("picture").alt=prefix+" · "+device+" · "+el("scene").selectedOptions[0].text;
+  el("measure").href=prefix+"-实测.json";
+  el("caption").textContent=prefix+" · "+(device==="手机"?"390 × 844":"1366 × 768")+"　"+({
+    "–退库重开":"退回 20 袋已登记，待补仍为 65 袋。",
+    "–完成":"退库和补拣各一笔，重开后本行已完成。",
+    "–多行":"行 10 退 6 袋，补 12 箱。袋与箱分别复算。",
+    "–复核":"行 50 有两条同号 P-50 记录，需查原件。"
+  }[scene]||(device==="手机"?"两版品规在距顶部 "+(current?"266 至 460":"966 至 1093")+" 像素处。":"两版品规在距顶部 "+(current?"248 至 458":"516 至 643")+" 像素处。"));
+}
+el("device").onchange=el("scene").onchange=compare;
+el("old").onclick=()=>{current=false;compare();};
+el("now").onclick=()=>{current=true;compare();};
+compare();
+for(const label of Object.keys(window.rapidResults||{}))el("press-case").add(new Option(label,label));
+function comparePress(){
+  const group=el("press-case").value;
+  const pair=window.rapidResults?.[group];
+  if(!pair)return;
+  const result=pair[1];
+  el("press-path").textContent=result.dimensions+"，先点「"+result.first+"」，向右偏 30 像素再点，落在「"+result.second+"」。";
+  el("press-pair").classList.toggle("landscape",group==="桌面鼠标");
+  el("press-pair").querySelectorAll("figure").forEach((item,i)=>{
+    const data=pair[i],img=item.querySelector("img");
+    item.querySelector("span").textContent=data.receipts.join("、")||"未登记移货";
+    item.querySelector("small").textContent="间隔 "+data.interval+" 毫秒\n重开后 · "+data.live;
+    item.querySelector("a").href=img.src="连点/"+data.pic;
+    img.alt=group+" · "+data.when+" · "+data.live;
+  });
+}
+el("press-case").onchange=comparePress;
+comparePress();
+const samples=[
+ ["保存中断","隔离环境模拟一次 503。页面暂停操作，重读前先核对实物和凭证。"],
+ ["重读凭证","用相同确认号恢复，只产生一张 20 袋退库凭证，仍需补 65 袋。"],
+ ["回看原单","回看时看见原版需求，实际仍待补 65 袋。未到节点的单据不可选。"],
+ ["已完成凭证","退、补各一笔。切换到凭证页可复核品规、数量、时间和凭证号。"],
+ ["分批越量","退库任务共 20 袋，输入累计 21 袋时不能提交。"],
+ ["分批校正","改为累计 8 袋，提交前能看到本次新增 8、剩余 12。"],
+ ["分批退库","多行示例已退 2 袋，还需退 4 袋。"],
+ ["跨单位","退完 6 袋后补 12 箱，分开显示两种计量单位。"],
+ ["仅改交期","核对交期，原计划未拣 5 桶不计入改单移动量。"],
+ ["输入待重算","把原已拣量从 20 改为 8。先重算或恢复原值，避免误记旧数。"],
+ ["新版待核","已退 8 袋后生成 V3 草稿。暂停 V2，未确认新需求前不补拣。"],
+ ["三版接续","核对并载入 V3，新需求为 50 袋，前版 8 袋退库凭证保留。"],
+ ["禁用三维与动画","在无 WebGL 和减少动态效果的本地文件环境中，复核托盘单列 20 袋，待发区 0 袋。"],
+ ["核对三表","查看前后订单和备货记录。"],
+ ["整单交班","当前订单核对明细，逐笔凭证 CSV 可供复算。"],
+ ["交接单","通过 Alt + J 打开的只读交接单。"]
+];
+for(const [label] of samples)el("scenario").add(new Option(label,label));
+function detail(){
+  const [label,text]=samples[el("scenario").selectedIndex];
+  const file="操作/"+el("detailDevice").value+"-"+label+".png";
+  el("example").alt=label;
+  el("large").href=el("example").src=file;
+  el("comment").textContent=text;
+}
+el("scenario").onchange=el("detailDevice").onchange=detail;
+detail();
+function shortView(){
+  document.querySelectorAll(".short-pair a").forEach((link,i)=>{
+    const path="短屏/"+(i?"调整后":"排版初版")+"-"+el("size").value+".png";
+    link.href=link.querySelector("img").src=path;
+  });
+}
+el("size").onchange=shortView;
+shortView();
+const video=el("movie"),track=el("track");
+let clip,idx=0;
+function indicate(i){
+  idx=i;
+  track.value=i;
+  el("prev").disabled=i<=0;
+  el("next").disabled=i>=clip.frames-1;
+  el("stamp").textContent="第 "+(i+1)+" / "+clip.frames+" 帧　距录屏起点 "+clip.frameMs[i]+" 毫秒";
+}
+function seek(i){
+  video.pause();
+  i=Math.min(clip.frames-1,Math.max(0,i));
+  video.currentTime=(clip.frameMs[i]+.5)/1000;
+  el("play").textContent="播放";
+  indicate(i);
+}
+function load(){
+  const order=el("record").selectedIndex;
+  clip=window.recordings[order];
+  video.pause();
+  el("play").textContent="播放";
+  video.src=el("raw").href="动效/"+clip.file;
+  video.width=clip.width;
+  video.height=clip.height;
+  video.defaultPlaybackRate=video.playbackRate=Number(el("rate").value);
+  track.max=clip.frames-1;
+  el("direction").textContent=order%2?"绿色向右，从待拣货位补拣到待发区。已补 65 袋，本行完成。":"橙色向左，从复核待退托盘退回货位。已退 20 袋，下一步补 65 袋。";
+  indicate(0);
+}
+video.ontimeupdate=()=>indicate(Math.max(0,clip.frameMs.findLastIndex(ms=>ms<=video.currentTime*1000+.6)));
+video.onplay=()=>el("play").textContent="暂停";
+video.onpause=()=>el("play").textContent=video.ended?"重播":"播放";
+video.onended=()=>el("play").textContent="重播";
+video.onclick=el("play").onclick=async()=>{
+  if(!video.paused)return video.pause();
+  if(video.ended)video.currentTime=0;
+  try{await video.play();}catch{el("direction").textContent="请点「单独播放」用本地播放器打开 WebM 文件。";}
+};
+el("prev").onclick=()=>seek(idx-1);
+el("next").onclick=()=>seek(idx+1);
+track.oninput=()=>seek(Number(track.value));
+el("rate").onchange=()=>video.defaultPlaybackRate=video.playbackRate=Number(el("rate").value);
+el("record").onchange=load;
+el("record").selectedIndex=compact?2:0;
+load();
+</script>
+</body>
+</html>

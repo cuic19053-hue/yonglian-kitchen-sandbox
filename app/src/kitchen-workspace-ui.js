@@ -3,7 +3,7 @@
 import { historyList } from "./workspace-history.js";
 import { openWorkspace } from "./workspace-store.js";
 
-export function createWorkspacePanel(area, host, snapshot, restore) {
+export function createWorkspacePanel(area, host, snapshot, restore, options = {}) {
   const controls = document.createElement("div");
   controls.className = "workspace-controls";
   controls.innerHTML = `
@@ -23,7 +23,7 @@ export function createWorkspacePanel(area, host, snapshot, restore) {
       node.textContent = message;
     });
   }
-  const store = openWorkspace(area, status);
+  const store = (options.store || openWorkspace)(area, status);
   const wait = document.createElement("dialog");
   wait.setAttribute("aria-label", "读取工作记录");
   wait.innerHTML = '<p role="status">正在读取工作记录…</p>';
@@ -36,12 +36,15 @@ export function createWorkspacePanel(area, host, snapshot, restore) {
     try {
       await write;
       const saved = revision == null ? await store.load() : await store.readRevision(revision);
-      if (saved) {
+      if (saved && revision != null && options.preview) {
+        options.preview(saved, revision);
+      } else if (saved) {
         await restore(saved);
         if (revision != null) status("已打开历史版本，后续操作将保存为新版本");
       } else if (revision != null) status("未找到所选版本");
     } catch (error) {
       status("无法读取工作记录，可继续当前演示 · " + error.message);
+      if (revision == null) options.failure?.(error);
     } finally {
       reading = false;
       wait.close();
@@ -59,11 +62,19 @@ export function createWorkspacePanel(area, host, snapshot, restore) {
   return {
     store, load, status,
     get reading() { return reading; },
-    save(label) {
+    save(label, changes, saveOptions) {
       if (reading) return;
       const state = snapshot();
-      if (!state) return;
-      write = store.save(state, label).catch(error => status("未保存，可继续本页演示 · " + error.message));
+      if (!state) return false;
+      write = store.save({ ...state, ...changes }, label, saveOptions).then(() => {
+        options.written?.();
+        return true;
+      }).catch(error => {
+        status("未保存 · " + error.message);
+        options.failure?.(error);
+        return false;
+      });
+      return write;
     },
   };
 }

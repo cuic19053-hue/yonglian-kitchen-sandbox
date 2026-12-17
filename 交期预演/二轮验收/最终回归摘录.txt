@@ -1,0 +1,286 @@
+[algo]
+✔ 中断后接上 20/25，复算不改变任何输入，不再退学校旧米 (6.7579ms)
+✔ 复工和验收两个边界分别偏移 1 分钟 (1.1734ms)
+✔ 少一袋时分配对象改变，不能声称准时单数增加 (0.6261ms)
+✔ 实收已计盘点不重复加，零库存不孤退 (0.7607ms)
+✔ 拒绝缺行、行号或版本不符、超退、先补与缺余工时 (1.6004ms)
+✔ 完成行退出分母，全办完无动作，不能补超已知来源 (0.4111ms)
+✔ 只允许支持的模拟品规、版本、单位、行和状态 (0.6545ms)
+✔ V3 50 袋沿用 V2 的 25 袋，只扣一次；无新估时不排 (0.4373ms)
+✔ 完整输入签名隔离重排前的不同批次 (0.864ms)
+✔ 独立枚举每分钟可行性与最晚复工一致，覆盖三单和无需等货 (5.984ms)
+✔ 同一输入，先退后补且旧米不抵新品，推荐挽回急单 (4.0268ms)
+✔ 08:26 压线准时，08:27 超一分钟，08:30 两种顺序均失约一单 (1.3395ms)
+✔ 同样迟交一单时，互换权重会改变保住的单及总代价 (0.3571ms)
+✔ 短一袋时不做孤立退回，零供给整批暂缓 (0.5437ms)
+✔ 三单变体允许仅补行并倒推最迟验收 (0.7484ms)
+✔ 缺货反例，避免为多做两张必迟小单而放弃一张准交大单 (0.3171ms)
+✔ 冻结排程逻辑后的四单留出，允许等货窗口先退另一单 (2.5527ms)
+✔ 复核器能检出未退先补、超发、重复、工时重叠和只退未补 (0.3924ms)
+✔ 表格粘贴与累计已退后的剩余 40 袋，不能重退重补 (0.492ms)
+✔ 无效输入整体拦截，单号跨版不拼单，不把日期当分钟截止 (0.9475ms)
+✔ 齐料仍赶不上，与供给不足区分。跨午夜标明次日 (0.1812ms)
+✔ 5 单上限与全同分枚举稳定 (35.475ms)
+✔ 500 批合成输入，回放无违规、失约不增、最迟验收边界准确 (46.6634ms)
+✔ 250 批三单，以独立排列回放对照前五个目标值 (58.2877ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 403.1088
+
+[unit2]
+✔ 切换批次改变范围，CL-02 同车配送不传播异常 (1.6353ms)
+✔ 回拨到签收前，恢复车辆、节点、异常和可见证据 (0.8256ms)
+✔ 独立计划计算到达、份数、缺口和费用，禁用备用车后重新计算 (0.663ms)
+✔ 延后发车和改变容量，联动两种方案；恰在截止时可供餐也计入 (1.0018ms)
+✔ 缺少签收时保留出库证据，明确待核查 (0.1947ms)
+✔ 离线指令提取，拒绝无关优先点与越界参数 (0.9629ms)
+✔ 补供试跑与方案卡共用时钟、装车和交接进度 (0.8316ms)
+✔ 车辆载单按历史单据核销，未签收仍为待核销 (0.7749ms)
+✔ 到站和司机回单不核销，外校回单无法抵扣，联签核销后可回拨 (3.0832ms)
+✔ 备货、发车、到站、收餐依次交岗，工单彼此独立 (0.349ms)
+✔ 精整重排计入换型，急单和原单均可查验交期 (1.0196ms)
+✔ 错峰充电维持充电量，收紧出车窗口触发重新择时 (0.3706ms)
+✔ 空箱只有返仓才计入清洗，装载受容量限制，恰在截止也按时 (1.2776ms)
+✔ 入企路演复盘使用同一批餐，分别验证加台、调车和两者同时采用 (5.3185ms)
+✔ 食材按耗用计成本，库存只抵扣待采购量，避免重复入账 (0.4189ms)
+✔ 人员上限、开台时刻与费用一致，采用推荐方案后出库和配送联动 (25.9694ms)
+✔ 分区直发可提前供餐，顺序装车可复现对照方案 (0.8893ms)
+✔ 拦截整单时撤去相应装载和收入，保留已投入的人工及原料成本 (0.3483ms)
+✔ 共箱可回溯，跨车拆分守恒，装车不早于末箱出库或上一趟返厨 (0.7143ms)
+✔ 首趟保温箱按装车时间推进，交接签收早于供餐 (3.9676ms)
+✔ 在途故障保留位置，接驳后改派同车后续任务，避免撞车 (1.9048ms)
+✔ 合单多站在途中断，锁定已签站点并保留剩余餐箱 (0.3741ms)
+✔ 装车故障优先调空闲车辆，换车后按新发车时间装满 (0.2635ms)
+✔ 追加份数按当前订单累加，模型误报不能凭空扣减资源 (5.2481ms)
+✔ 按供餐时刻比较人车组合，恢复车辆后重新测算，保留原订单 (30.4369ms)
+✔ 停机和延误作用于实际产线、每次发车和后续返程 (17.5883ms)
+✔ 保留上传片区和拦截批次，零放行时禁用采用 (15.2794ms)
+✔ 多轮追问保留缺勤、订单和预算，增派与故障分开核实 (50.4127ms)
+✔ 实时插单保留已开工工序、已发车辆与未满一箱的原单 (2.8529ms)
+✔ 异常批次按整单隔离，独立替代批次受库存约束 (31.2914ms)
+✔ 比赛场景成本、迟供风险和年度净效益按同一数据结算 (2.7683ms)
+✔ 按分校验预算，把额外晚发时间带进地图、压力测试和报告 (4.7668ms)
+✔ 延误追问累加时长并可撤销，预算和生产约束留在当前轮 (0.573ms)
+✔ 加单上限按最晚供餐计算，超过一份也会改变原客户的配送路线 (98.3071ms)
+✔ 文件订单的零散尾箱、原订单号和片区在追加后保留 (57.9204ms)
+✔ 模拟自动导入后调车费用只计一次，区分转岗和额外补员 (60.6998ms)
+✔ 任务按原料、实际工位和车次下发，批次召回按整单暂停 (22.0058ms)
+✔ 剩餐扣除未售收入及处置费，效益按可调营业天数外推 (25.0655ms)
+✔ 提前到 10:26 可接 50 份，试算、采用和回到首页的供餐时刻及利润一致 (98.6762ms)
+✔ 建议遵守预留时间、客户实际需求和批次拦截 (58.1906ms)
+✔ 建议排班的同车原单和追加单按实装份数计算迟供，备选排班复算通过 (74.8867ms)
+✔ 零扰动还原原计划，单独延误不改变出库，拦截期间停止推演 (26.1415ms)
+✔ 装车等末箱和返程车辆两者中较迟的一方，车次间空档能吸收延误 (0.327ms)
+✔ 逐批替换模拟单据，重拉同一批不重复累计，改单及取消反映在总份数中 (2.1986ms)
+✔ 可回读下载的模板，跳过取消单，保留带逗号的客户名与自定义节拍 (1.8835ms)
+✔ 异常文件整批拒绝，避免部分覆盖 (0.7099ms)
+✔ 自定义每台人数、效率与单价同时影响排程与增支，非整箱订单逐站守恒 (19.0213ms)
+✔ meal correction separates the change of demand from the change of resources by order and trip (8.1375ms)
+✔ uneven same-name orders remain separate, a reduction changes buying, and unchanged resources have no effect (1.6556ms)
+✔ missing orders, impossible resources, held batches and already started orders cannot be silently replanned (1.5812ms)
+✔ 按事件找同屏峰值，区分等待、复核中和已出库的餐箱 (3.0028ms)
+✔ 末箱两案同一时刻打包完成，出库前的排队解释了 22 秒差距 (8.8081ms)
+✔ 任意一箱从实际备料起算，含排队的各段连续且不重复 (3.1087ms)
+✔ 一分钟对决的最后一批由出库复核决定，回放与预测一致 (6.3807ms)
+✔ 单台足够时不增支，双台不足时给出最大按时份数 (8.5335ms)
+✔ 订单增长 30% 时，增开工位只影响 10:30 之后的排队和出库 (10.0831ms)
+✔ 整批流转守恒，峰值订单下双台仍有迟交 (17.2939ms)
+✔ 离线指令拒绝小数、非整批和越界订单 (0.3633ms)
+✔ 模型协议联调：模型选择工具，服务端返回真实追溯与重算结果 (311.615ms)
+✔ 01 approved reduction has read-only differences, never a second return (13.6168ms)
+✔ 01 package refuses incomplete, mixed, reversed or extra members before the active draft changes (15.0092ms)
+✔ shipped, inconsistent, version-swapped and ambiguous data never expose a movement quantity (8.4183ms)
+✔ same quantity replacement changes goods and physically isolates only held stock (7.0292ms)
+✔ quantity reduction keeps the required goods and returns only the surplus (0.6762ms)
+✔ date-only and unchanged results do not release stock or generate picking work (0.9678ms)
+✔ swapped and duplicated exports cannot generate warehouse work (1.0029ms)
+✔ handover exports retain original units and sources for removed, added and uncertain lines (2.3473ms)
+✔ cumulative partial return and partial pick keep separate balances and guard bad retries (12.0278ms)
+✔ successor versions use actually staged product and quantity, including partial work (2.907ms)
+✔ retained quantities and partial top-up sum exactly; ordinary demand is not a change task (1.045ms)
+✔ a carry-over cannot be silently reset by a second copy of V3 (1.8626ms)
+✔ saving a movement recomputes the order balance and rejects ambiguous versions (1.8489ms)
+✔ a held version follows its own order across switches until applied or explicitly withdrawn (2.4017ms)
+✔ V1–V3 independent item and unit balances, including a return to the original SKU (61.9464ms)
+✔ stable ids preserve leading zeroes and match reordered files without merging equal products (5.1426ms)
+✔ each identity field independently forces a full return and a pick in the revised unit (1.9231ms)
+✔ unchanged and date-only lines keep staged stock and expose only the normal outstanding demand (0.8771ms)
+✔ XLSX typed cells and CSV text yield the same dated items with physical source row numbers (0.5835ms)
+✔ delivery date normalization preserves time and rejects nonexistent dates (1.5986ms)
+✔ distinct tickets add exactly and duplicate ticket ids are scoped to an order line (0.9133ms)
+✔ missing prep rows require review even for unchanged goods; only an explicit zero confirms zero (0.8408ms)
+✔ missing documents and empty snapshots cannot masquerade as full additions or deletions (0.6713ms)
+✔ the engine accepts omitted optional columns in explicitly designated slots, including identical contents (0.4383ms)
+✔ partially provided comparison fields identify the affected row without declaring a replacement (1.4513ms)
+✔ mixed, repeated, incomplete and mismatched order/version metadata blocks the entire import (2.4347ms)
+✔ duplicate order lines retain both source locations and leave unaffected lines usable (1.1491ms)
+✔ unknown prep references, including after-only lines, make even apparently unpicked lines unverified (0.4988ms)
+✔ prep evidence must describe the original stock, with a ticket and a credible staged amount (1.1148ms)
+✔ invalid numeric cells never coerce to actionable stock (2.2481ms)
+✔ ambiguous header aliases and truncated required data produce source-specific issues (1.161ms)
+✔ reconciliation is synchronous, repeatable, and leaves even frozen input rows untouched (0.7869ms)
+✔ the ticket presents independent balances, never the ordered quantity as the return task (2.9676ms)
+✔ date changes, ordinary work, cancellation and an absent prior line stay distinct (0.4851ms)
+✔ an earlier ticket shows order and prep separately, only positive physical receipts yield directions (0.2617ms)
+✔ stock is conserved by variety through return and replacement picking (1.5835ms)
+✔ invalid edits, overpicking and unconfirmed future events are rejected (1.2129ms)
+✔ anonymous credentials and workspace names isolate snapshots, history and files (344.9837ms)
+✔ a binary file spanning three storage parts round-trips with its original metadata (173.0866ms)
+✔ history lists newest first and retains the state of each snapshot (218.387ms)
+✔ concurrent edits from the same revision commit one winner and return one conflict (174.3442ms)
+✔ replaying an operation returns its original revision even after a newer edit (205.9533ms)
+✔ a fresh server process recovers snapshots, history, files and operation receipts (311.4189ms)
+✔ a failed multichunk snapshot leaves the previous revision intact and can be retried (231.9435ms)
+✔ history searches all revisions and pages by a stable exclusive cursor (1205.8922ms)
+ℹ tests 104
+ℹ suites 0
+ℹ pass 104
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5931.5455
+
+[all4]
+> test:restart
+http://127.0.0.1:59518
+> test:rice
+✔ plain rice.html opens the editable original workflow and replays the old order (5305.6416ms)
+✔ school-change deep link on mobile exports the sample evidence and completes both moves (2617.562ms)
+✔ three uploaded files retain physical order and pick rows through return, pick and history (3431.2395ms)
+✔ an unchanged revision and a deadline-only revision leave staged rice in place (2443.7877ms)
+✔ missing, stale and ambiguous revisions export unresolved rows without any stock quantities (1647.5951ms)
+✔ mobile warehouse handover follows live confirmations across rows and retains unresolved evidence (3172.105ms)
+✔ first-screen return confirmation is fully visible and clickable at 1280×720 (1230.6137ms)
+✔ first-screen return confirmation is fully visible and clickable at 1024×768 (1264.3182ms)
+✔ database restores the three originals, a replacement draft and the earlier handover independently (4091.0341ms)
+✔ late upload cannot replace a newly selected sample and an unsaved original remains usable (1195.116ms)
+✔ projector handover processes an uploaded school order and retains completed moves after reload (4174.8464ms)
+✔ school work ticket recalculates source rows, 5D route and saved handover at 0 and 8 bags (3901.1977ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34633.9338
+> test:motion
+✔ desktop defers both arrows until acknowledgement and never animates history or restore (6775.9371ms)
+✔ mobile 503 and retry preserve one receipt and do not replay the move (2606.9054ms)
+✔ touch batch increments, held tap, date acknowledgement after switching lines and proof isolation (4899.5086ms)
+✔ two rapid taps at the same point stop after one return (1662.6408ms)
+✔ offline reduced motion, keyboard, empty source and corrected quantities (3043.7472ms)
+✔ narrow phone, long file data and a different version chain keep units and proof entries readable (3093.552ms)
+✔ editing the sample cannot record the old count through proofs, replay or a later draft (5264.3088ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27470.6306
+> test:handover
+✔ meal change, restore and customer export at width 1366 (2302.6179ms)
+✔ meal change, restore and customer export at width 375 (1695.0709ms)
+✔ 01 archive stays read-only after correction, re-open and CSV renaming · HTTP (2493.1619ms)
+✔ 01 archive stays read-only after correction, re-open and CSV renaming · file (1390.9106ms)
+✔ offline first launch without URL options keeps both orders with networking disabled (923.7196ms)
+✔ a previously loaded 01 archive cannot revive a historic transfer after upgrade (684.3228ms)
+✔ pre-ledger change keeps applied ID, progress and real receipt count (1011.5299ms)
+✔ pre-ledger date keeps applied ID, progress and real receipt count (903.6955ms)
+✔ pre-ledger unchanged keeps applied ID, progress and real receipt count (872.6247ms)
+✔ offset presses cannot pick immediately after return · touch file (1484.6158ms)
+✔ offset presses cannot pick immediately after return · mouse HTTP (2348.6035ms)
+✔ offset press after batch cannot register the remainder under the closed dialog (743.7255ms)
+✔ offset press after replay or recalculation cannot create the first receipt (616.5067ms)
+✔ offset press on manual order confirmation cannot also return the rice (1088.8836ms)
+✔ short screen keeps the repeat warning above the control and does not lock the next line (538.1417ms)
+✔ 65 bags: saved return, timeline, school and multi resume, historical preview, exports · HTTP (2596.1596ms)
+✔ 65 bags: saved return, timeline, school and multi resume, historical preview, exports · file (2347.2781ms)
+✔ two independent sessions sharing a synthetic workspace: only one return is accepted (613.2206ms)
+✔ temporary service failure never advances a task before retry (501.0428ms)
+✔ lost acknowledgement reuses operation and receipt (493.3678ms)
+✔ closed tab with unacknowledged receipt · unavailable (786.5853ms)
+✔ closed tab with unacknowledged receipt · committed (766.8019ms)
+✔ closed tab with unacknowledged receipt · moved-on (1272.4893ms)
+✔ an unacknowledged request stays with its own anonymous workspace on the same tab (554.5018ms)
+✔ an always-visible second screen notices a committed return without attempting a write (10810.6085ms)
+✔ V3 from 0 to 50 bags, V2 arriving late stays blocked (1029.5361ms)
+✔ V3 from 65 to 50 bags, V2 arriving late stays blocked (1868.3927ms)
+✔ V3 from 0 to 65 bags, V2 arriving late stays blocked (1094.305ms)
+✔ V3 from 65 to 65 bags, V2 arriving late stays blocked (1935.2771ms)
+✔ V3 from 65 to 70 bags, V2 arriving late stays blocked (1919.5888ms)
+✔ independent uploads keep correct receipts when rows and file names change, correction unblocks one row (1601.3946ms)
+✔ server rejects an old progress snapshot even with the newest storage revision (1231.9992ms)
+✔ a missing original on resume pauses actions until the matching file is supplied (1030.0193ms)
+✔ mobile split return, duplicate input, 25 picked and V3 need 50 after a shift change (1278.7481ms)
+✔ unchanged and deadline-only goods keep the remaining ordinary work separate (763.1667ms)
+✔ a parked V3 suspends V2 and a returning client checks the latest order before picking (1405.785ms)
+✔ holding Enter must not confirm a second movement after a receipt or replay · HTTP (972.3402ms)
+✔ holding Enter must not confirm a second movement after a receipt or replay · file (994.526ms)
+✔ a held draft survives changing orders and loading other evidence · HTTP (1795.4985ms)
+✔ a held draft survives changing orders and loading other evidence · file (1352.4876ms)
+✔ all-order handoff reopens at the right line and separates holds from live balances · HTTP (1989.8746ms)
+✔ all-order handoff reopens at the right line and separates holds from live balances · file (1733.2527ms)
+✔ all-order export checks the saved revision even before the next focus event (1113.3776ms)
+✔ all-order review catches a missing source in a different order with no writes (912.7224ms)
+✔ two held orders stay separate when one has a missing V3 pick file (1248.9681ms)
+✔ withdrawing a draft requires an explicit decision and keeps the prior receipt (1062.5213ms)
+✔ same-browser tab cannot act on a return completed elsewhere · HTTP (836.7308ms)
+✔ same-browser tab cannot act on a return completed elsewhere · file (869.932ms)
+✔ resume at the live action after viewing the pallet and history on a phone · HTTP (657.7433ms)
+✔ resume at the live action after viewing the pallet and history on a phone · file (581.2715ms)
+✔ short screens keep partial returns and date checks on the first screen after switching orders (921.3233ms)
+✔ status shortcuts, current action and 5D locations at 1280×720 (3162.7502ms)
+✔ status shortcuts, current action and 5D locations at 1024×768 (1831.0581ms)
+✔ status shortcuts, current action and 5D locations at 360×640 (1685.5614ms)
+✔ review note persists with its order, line and physical receipts across reload, manual mode and both CSV entries (3289.859ms)
+✔ all-review imports isolate two blocked lines and keep replacement drafts independent of the applied vouchers (3116.915ms)
+✔ a pre-queue snapshot restores its live stage and accepts its first review note (2685.7412ms)
+✔ shift handover groups every line, retains unresolved evidence and follows live confirmations (1575.1482ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90956.2128
+
+[re4]
+> test:restart
+http://127.0.0.1:54663
+Chrome 159.0.8154.59
+✔ 断网预演 1366 · 复算、改错、快照、复位与导出 (3811.6723ms)
+✔ 原作业单 1366 · 退20，补25，重载，交班后再补40 (4379.3392ms)
+✔ 断网预演 390 · 复算、改错、快照、复位与导出 (3519.4145ms)
+✔ 原作业单 390 · 退20，补25，重载，交班后再补40 (3834.8419ms)
+✔ 320 · 减少动效、重键防连按、全完成及长单号 (1214.773ms)
+✔ 粘贴相同的两行仍属人工输入，不继承内置已办量和断点 (768.3068ms)
+✔ 服务 · 另页进度变化拦旧草稿，V3 只接续余量 (3041.475ms)
+✔ 服务 · 下载前核版失败，旧文本撤下，重新核对可恢复 (1644.1084ms)
+✔ 切回学校单时等核版完成，12 箱不可作为 65 袋接续 (1023.5338ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24070.8699
+
+[legacy2]
+Chromium 145.0.7632.6 / 32 checks passed / HTTP 0 / errors 0
+
+[zip4]
+PASS zip standalone
+PASS Alt+J in shadow root
+PASS zip warehouse + reload, HTTP 0
+

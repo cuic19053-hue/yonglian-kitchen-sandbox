@@ -1,8 +1,8 @@
 dialog.rice-import {
-  --ri-ink: #172e29;
-  --ri-muted: #52665e;
-  --ri-border: #c9d5cd;
-  --ri-green: #165b45;
+  --ri-ink: var(--ink);
+  --ri-muted: var(--muted);
+  --ri-border: var(--line);
+  --ri-green: var(--teal);
   width: min(980px, calc(100vw - 32px));
   max-width: none;
   max-height: min(900px, calc(100dvh - 36px));
@@ -10,14 +10,11 @@ dialog.rice-import {
   padding: 0;
   border: 1px solid #859d90;
   border-radius: 10px;
-  background: #f5f7f3;
+  background: #f4f8f6;
   color: var(--ri-ink);
-  font:
-    14px/1.5 Inter,
-    "PingFang SC",
-    "Microsoft YaHei",
-    system-ui,
-    sans-serif;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
   overflow: hidden;
   box-shadow: 0 24px 80px #0a211e59;
 }
@@ -76,8 +73,8 @@ dialog.rice-import {
 .ri-header {
   padding: 18px 24px;
   color: white;
-  background: #173a32;
-  border-bottom: 3px solid #b7ce92;
+  background: #103736;
+  border-bottom: 3px solid var(--honey);
 }
 .ri-header h2 {
   font-size: clamp(19px, 2.4vw, 25px);
@@ -114,14 +111,14 @@ dialog.rice-import {
   gap: 7px;
 }
 .ri-samples {
-  margin-bottom: 18px;
+  margin-block: 12px 18px;
   gap: 12px;
 }
 .rice-import :is(.ri-sample, .ri-secondary, .ri-choose) {
-  padding: 5px 12px;
-  border: 1px solid #adbbb2;
-  border-radius: 5px;
-  color: #254738;
+  padding: 7px 12px;
+  border: 1px solid #b9cac5;
+  border-radius: 7px;
+  color: #254542;
   background: #fff;
   font-weight: 600;
 }
@@ -129,9 +126,9 @@ dialog.rice-import {
   background: #edf4e8;
 }
 .rice-import .ri-sample[aria-pressed="true"] {
-  background: #dfebd8;
-  color: #13422e;
-  border-color: #6a8d72;
+  background: #dff1ec;
+  color: #005d4d;
+  border-color: #69a894;
 }
 .rice-import .ri-note,
 .ri-file-status,
@@ -282,6 +279,9 @@ dialog.rice-import {
   display: grid;
   padding: 6px 14px;
 }
+.ri-quantities > span:nth-child(3) { background:#fff4e4; color:var(--rust); }
+.ri-quantities > span:nth-child(4) { background:#e7f7ef; color:var(--teal); }
+.ri-quantities b { font-size:17px; }
 .ri-quantities small {
   color: var(--ri-muted);
 }
@@ -368,4 +368,21 @@ dialog.rice-import {
   .ri-quantities > span {
     padding: 6px;
   }
+  .rice-import :is(.ri-sample, .ri-secondary, .ri-choose) { padding-inline:9px; }
+  .ri-quantities { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+#rice-orders { margin-block:12px; }
+#rice-orders > div { display:flex; flex-wrap:wrap; gap:6px; max-height:130px; overflow:auto; }
+#rice-orders button { overflow-wrap:anywhere; text-align:left; }
+#third-order:not([hidden]) { margin-block:14px; padding:12px; display:flex; gap:12px; align-items:end; background:#edf5f4; border-left:4px solid #32745b; flex-wrap:wrap; }
+#third-order label { display:grid; gap:4px; font-size:13px; font-weight:bold; }
+#third-order input { font:inherit; padding:7px; border:1px solid #799092; border-radius:4px; min-width:0; }
+#third-order button { white-space:nowrap; }
+.rice-import .ri-live { margin:0; padding:8px 14px; background:#e0eee7; color:#214a3d; font-weight:650; }
+#ri-recover:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; background:#fff3de; padding:10px; border-left:4px solid #a86d19; color:#613d13; }
+#ri-recover span { flex:1 1 270px; overflow-wrap:anywhere; }
+.ri-archive { display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; padding:8px 0; color:var(--ri-muted); font-size:13px; }
+.ri-archive span:not(:empty) { flex:1 1 230px; }
+#archive-status { color:#8a4513; font-weight:650; }
+.rice-import .ri-audit-title { padding:10px 0; overflow-wrap:anywhere; }
+.rice-import .ri-audit-amount { background:#fff1d4; padding:10px 14px; font-weight:650; color:#683609; }

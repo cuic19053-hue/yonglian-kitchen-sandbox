@@ -396,7 +396,9 @@ http
         res.writeHead(404);
         return res.end();
       }
-      const bytes = await readFile(file);
+      // The one-click release carries its own pages. A previous development build can be stale.
+      const packaged = process.env.YL_PACKAGED_PAGES === "1" && /^\/(?:index|rice|floor|lab|line|show|workday)\.html$/.test(path);
+      const bytes = await readFile(packaged ? resolve(base, "..", path.slice(1)) : file);
       res.writeHead(200, {
         "Content-Type": mime[extname(file)] || "application/octet-stream",
         "Cache-Control": "no-cache",
@@ -407,6 +409,6 @@ http
       res.end("Not found");
     }
   })
-  .listen(Number(process.env.PORT || 4186), "127.0.0.1", () =>
-    console.log("永联央厨沙盘 http://127.0.0.1:" + (process.env.PORT || 4186)),
-  );
+  .listen(Number(process.env.PORT || 4186), "127.0.0.1", function () {
+    console.log("永联央厨沙盘 http://127.0.0.1:" + this.address().port);
+  });

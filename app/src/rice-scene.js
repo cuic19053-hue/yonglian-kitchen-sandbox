@@ -333,7 +333,7 @@ export function createRiceScene(host, { onSelect } = {}) {
   host.append(canvas);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#263b49");
+  scene.background = new THREE.Color("#294948");
   const camera = new THREE.OrthographicCamera(-8, 8, 5, -5, 0.1, 100);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
@@ -491,9 +491,9 @@ export function createRiceScene(host, { onSelect } = {}) {
   // A low-contrast reference grid keeps the model legible when the view rotates.
   const grid = texture(
     paint(128, 128, (ctx, w, h) => {
-      ctx.fillStyle = "#243846";
+      ctx.fillStyle = "#243e40";
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#3c5362";
+      ctx.fillStyle = "#3b5856";
       ctx.fillRect(0, 0, w, 2);
       ctx.fillRect(0, 0, 2, h);
     }),
@@ -908,8 +908,7 @@ export function createRiceScene(host, { onSelect } = {}) {
     hold: outline(holdX, 1.88, 2.79, 2.82),
     dock: outline(dockX, 1.79, 3.58, 3.05),
   };
-  // These directions use the clear aisle between racks and pallets. They describe
-  // the next stock movement at the viewed node, including when replaying history.
+  // Use the clear aisle between racks and pallets. Suppress instructions in history.
   function aisleArrow(fromX, fromZ, toX, toZ, color) {
     const map = texture(paint(780, 472, (c, w, h) => {
       c.scale(w / FLOOR_W, h / FLOOR_D);
@@ -1003,13 +1002,19 @@ export function createRiceScene(host, { onSelect } = {}) {
   holdTicket.rotation.x = -0.18;
   holdTicket.visible = false;
   const statuses = ["原单待拣", "原米备货", "改单复核", "旧货核清", "新米备齐"];
+  function updateArrows(s) {
+    if (!s) return;
+    const direction = motion?.direction;
+    const pick = !s.heldOld && (s.stage === 2 || s.stage === 3) && s.needNew > 0;
+    returnArrow.visible = !s.readOnly && (direction ? direction === "return" : s.heldOld > 0);
+    pickArrow.visible = !s.readOnly && (direction ? direction === "pick" : pick);
+  }
   function updateSignals(s) {
     const held = s.heldOld > 0;
-    returnArrow.visible = held;
-    pickArrow.visible = !held && (s.stage === 2 || s.stage === 3) && s.needNew > 0;
-    const route = held
+    updateArrows(s);
+    const route = s.readOnly ? "。仅供核对，不能按此画面移货" : held
       ? "。本节点待退库，从复核托盘到退回货位"
-      : pickArrow.visible ? "。本节点待补拣，从待拣货位到待发托盘" : "";
+      : s.needNew > 0 && [2,3].includes(s.stage) ? "。本节点待补拣，从待拣货位到待发托盘" : "";
     canvas.setAttribute("aria-label", "学校食材周转仓三维场景，可拖动旋转或选择货位" + route);
     holdTicket.visible = held;
     for (const [key, border] of Object.entries(borders)) {
@@ -1182,10 +1187,9 @@ export function createRiceScene(host, { onSelect } = {}) {
   }
   let motion = null,
     state = null;
-  function updateBags(s, now, animate) {
+  function updateBags(s, now, direction) {
     // Keep unchanged slots still. The sacks freed by one location take the
-    // slots newly occupied in another, including when scrubbing backwards.
-    if (motion) sampleBags(now);
+    // slots newly occupied in another, only on an explicit transfer.
     for (const kind of ["old", "new"]) {
       const pool = pools[kind],
         next = inventory(kind, s);
@@ -1205,8 +1209,10 @@ export function createRiceScene(host, { onSelect } = {}) {
     }
     motion = {
       start: now,
-      duration: animate && !reduceMotion.matches ? 820 : 0,
+      direction,
+      duration: direction && !reduceMotion.matches && !document.hidden ? 1050 : 0,
     };
+    if (motion.duration) host.dataset.transfer = direction;
     sampleBags(now);
   }
   function sampleBags(now) {
@@ -1245,6 +1251,8 @@ export function createRiceScene(host, { onSelect } = {}) {
     }
     if (progress === 1) {
       motion = null;
+      delete host.dataset.transfer;
+      updateArrows(state);
       renderer.shadowMap.needsUpdate = true;
     }
   }
@@ -1465,6 +1473,7 @@ export function createRiceScene(host, { onSelect } = {}) {
     const s = {
       stage,
       selected: snapshot.selected,
+      readOnly: Boolean(snapshot.readOnly),
       conflict: Boolean(snapshot.conflict),
       imported: Boolean(p),
       single: Boolean(p?.single),
@@ -1581,6 +1590,9 @@ export function createRiceScene(host, { onSelect } = {}) {
   function setState(snapshot) {
     if (disposed) return;
     const s = sceneState(snapshot);
+    // A second receipt can arrive before the previous animation ends.
+    // Always start it from the last confirmed positions, never from mid-air.
+    if (motion) finishMotion();
     if (state && Object.keys(s).every((key) => s[key] === state[key])) return;
     updateProduct(s, state);
     const productChanged =
@@ -1596,7 +1608,7 @@ export function createRiceScene(host, { onSelect } = {}) {
         (key) => state[key] !== s[key],
       )
     ) {
-      updateBags(s, performance.now(), !productChanged);
+      updateBags(s, performance.now(), !productChanged && !s.readOnly && snapshot.transfer);
     }
     updateSignals(s);
     state = s;
@@ -1651,6 +1663,19 @@ export function createRiceScene(host, { onSelect } = {}) {
   function cancelFlight() {
     flight = null;
   }
+  function finishMotion() {
+    if (!motion) return;
+    sampleBags(motion.start + motion.duration);
+    invalidate();
+  }
+  function accessibilityChanged() {
+    if (reduceMotion.matches || document.hidden) {
+      finishMotion();
+      if (flight && reduceMotion.matches) setView(mode);
+    }
+  }
+  reduceMotion.addEventListener("change", accessibilityChanged);
+  document.addEventListener("visibilitychange", accessibilityChanged);
   controls.addEventListener("start", cancelFlight);
   controls.addEventListener("change", invalidate);
   canvas.addEventListener("pointerdown", pointerDown);
@@ -1664,9 +1689,12 @@ export function createRiceScene(host, { onSelect } = {}) {
   return {
     setState,
     setView,
+    finishMotion,
     dispose() {
       if (disposed) return;
       disposed = true;
+      reduceMotion.removeEventListener("change", accessibilityChanged);
+      document.removeEventListener("visibilitychange", accessibilityChanged);
       observer.disconnect();
       cancelAnimationFrame(frame);
       canvas.removeEventListener("pointerdown", pointerDown);

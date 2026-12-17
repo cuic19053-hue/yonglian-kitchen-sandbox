@@ -1,4 +1,5 @@
 import { createWorkspacePanel } from "./kitchen-workspace-ui.js";
+import { localStore } from "./rice-local.js";
 import { paintIcons, icon } from "./icons.js";
 import {
   compareOpenings,
@@ -1456,7 +1457,7 @@ workspace = createWorkspacePanel("line", $("line-workspace"), () => {
   response.restore(saved.incident);
   panel(saved.panel);
   draw();
-});
+}, {store:location.protocol === "file:" ? localStore : undefined});
 workspace.load().then(() => {
   if (new URLSearchParams(location.search).get("competition") === "1")
     $("showcase").click();
@@ -1464,5 +1465,7 @@ workspace.load().then(() => {
     emergency();
   else if (new URLSearchParams(location.search).get("pitch") === "1")
     $("demo").click();
+  else if (new URLSearchParams(location.search).get("case") === "meal-change")
+    ops.openRevision();
 });
 requestAnimationFrame(step);

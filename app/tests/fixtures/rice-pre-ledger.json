@@ -1,0 +1,381 @@
+{
+  "sourceSHA256": "75088cf9f3e3fb99d0740895b37612603b1861b5f756859ad05cda103133add4",
+  "examples": {
+    "change": {
+      "order": {
+        "staged": 20,
+        "replacement": 65,
+        "unitValue": 80,
+        "live": 1
+      },
+      "draftQuantity": "65",
+      "viewed": 1,
+      "selected": "dock",
+      "camera": "overview",
+      "draft": {
+        "selectedSample": "change",
+        "activeSample": "change",
+        "open": false,
+        "slots": {
+          "before": {
+            "sample": "change"
+          },
+          "after": {
+            "sample": "change"
+          },
+          "prep": {
+            "sample": "change"
+          }
+        }
+      },
+      "handover": {
+        "result": {
+          "orderId": "DEMO-065",
+          "lines": [
+            {
+              "id": "10",
+              "sources": {
+                "before": [
+                  "演示-原单-V1.csv 第2行"
+                ],
+                "after": [
+                  "演示-新版-V2.csv 第2行"
+                ],
+                "prep": [
+                  "演示-备货记录.csv 第2行",
+                  "演示-备货记录.csv 第3行"
+                ]
+              },
+              "before": {
+                "source": "演示-原单-V1.csv 第2行",
+                "name": "A 大米",
+                "unit": "袋",
+                "sku": "RICE-A",
+                "spec": "25 kg/袋",
+                "due": "2026-12-15",
+                "quantity": 65
+              },
+              "after": {
+                "source": "演示-新版-V2.csv 第2行",
+                "name": "普通大米",
+                "unit": "袋",
+                "sku": "RICE-B",
+                "spec": "20 kg/袋",
+                "due": "2026-12-15",
+                "quantity": 65
+              },
+              "picks": [
+                {
+                  "ticket": "DEMO-P01",
+                  "quantity": 12,
+                  "source": "演示-备货记录.csv 第2行"
+                },
+                {
+                  "ticket": "DEMO-P02",
+                  "quantity": 8,
+                  "source": "演示-备货记录.csv 第3行"
+                }
+              ],
+              "changes": [
+                "换品"
+              ],
+              "staged": 20,
+              "keep": 0,
+              "toReturn": 20,
+              "toPick": 65,
+              "blocked": false,
+              "issues": []
+            }
+          ],
+          "issues": [],
+          "blocked": false,
+          "files": {
+            "before": "演示-原单-V1.csv",
+            "after": "演示-新版-V2.csv",
+            "prep": "演示-备货记录.csv"
+          },
+          "versions": {
+            "before": [
+              "V1"
+            ],
+            "after": [
+              "V2"
+            ],
+            "prep": []
+          }
+        },
+        "label": "合成示例 · 换品改单",
+        "inputs": {
+          "before": {
+            "sample": "change"
+          },
+          "after": {
+            "sample": "change"
+          },
+          "prep": {
+            "sample": "change"
+          }
+        },
+        "active": true,
+        "progress": [
+          3
+        ],
+        "reviewNotes": {},
+        "lineIndex": 0,
+        "viewed": 3,
+        "zone": "dock"
+      },
+      "settingsDraft": null
+    },
+    "date": {
+      "order": {
+        "staged": 20,
+        "replacement": 65,
+        "unitValue": 80,
+        "live": 1
+      },
+      "draftQuantity": "65",
+      "viewed": 1,
+      "selected": "dock",
+      "camera": "overview",
+      "draft": {
+        "selectedSample": "date",
+        "activeSample": "date",
+        "open": false,
+        "slots": {
+          "before": {
+            "sample": "date"
+          },
+          "after": {
+            "sample": "date"
+          },
+          "prep": {
+            "sample": "date"
+          }
+        }
+      },
+      "handover": {
+        "result": {
+          "orderId": "DEMO-065",
+          "lines": [
+            {
+              "id": "10",
+              "sources": {
+                "before": [
+                  "演示-原单-V1.csv 第2行"
+                ],
+                "after": [
+                  "演示-新版-V2.csv 第2行"
+                ],
+                "prep": [
+                  "演示-备货记录.csv 第2行",
+                  "演示-备货记录.csv 第3行"
+                ]
+              },
+              "before": {
+                "source": "演示-原单-V1.csv 第2行",
+                "name": "A 大米",
+                "unit": "袋",
+                "sku": "RICE-A",
+                "spec": "25 kg/袋",
+                "due": "2026-12-15",
+                "quantity": 65
+              },
+              "after": {
+                "source": "演示-新版-V2.csv 第2行",
+                "name": "A 大米",
+                "unit": "袋",
+                "sku": "RICE-A",
+                "spec": "25 kg/袋",
+                "due": "2026-12-17",
+                "quantity": 65
+              },
+              "picks": [
+                {
+                  "ticket": "DEMO-P01",
+                  "quantity": 12,
+                  "source": "演示-备货记录.csv 第2行"
+                },
+                {
+                  "ticket": "DEMO-P02",
+                  "quantity": 53,
+                  "source": "演示-备货记录.csv 第3行"
+                }
+              ],
+              "changes": [
+                "交期变更"
+              ],
+              "staged": 65,
+              "keep": 65,
+              "toReturn": 0,
+              "toPick": 0,
+              "blocked": false,
+              "issues": []
+            }
+          ],
+          "issues": [],
+          "blocked": false,
+          "files": {
+            "before": "演示-原单-V1.csv",
+            "after": "演示-新版-V2.csv",
+            "prep": "演示-备货记录.csv"
+          },
+          "versions": {
+            "before": [
+              "V1"
+            ],
+            "after": [
+              "V2"
+            ],
+            "prep": []
+          }
+        },
+        "label": "合成示例 · 仅改交期",
+        "inputs": {
+          "before": {
+            "sample": "date"
+          },
+          "after": {
+            "sample": "date"
+          },
+          "prep": {
+            "sample": "date"
+          }
+        },
+        "active": true,
+        "progress": [
+          4
+        ],
+        "reviewNotes": {},
+        "lineIndex": 0,
+        "viewed": 4,
+        "zone": "dock"
+      },
+      "settingsDraft": null
+    },
+    "unchanged": {
+      "order": {
+        "staged": 20,
+        "replacement": 65,
+        "unitValue": 80,
+        "live": 1
+      },
+      "draftQuantity": "65",
+      "viewed": 1,
+      "selected": "dock",
+      "camera": "overview",
+      "draft": {
+        "selectedSample": "unchanged",
+        "activeSample": "unchanged",
+        "open": false,
+        "slots": {
+          "before": {
+            "sample": "unchanged"
+          },
+          "after": {
+            "sample": "unchanged"
+          },
+          "prep": {
+            "sample": "unchanged"
+          }
+        }
+      },
+      "handover": {
+        "result": {
+          "orderId": "DEMO-065",
+          "lines": [
+            {
+              "id": "10",
+              "sources": {
+                "before": [
+                  "演示-原单-V1.csv 第2行"
+                ],
+                "after": [
+                  "演示-新版-V2.csv 第2行"
+                ],
+                "prep": [
+                  "演示-备货记录.csv 第2行",
+                  "演示-备货记录.csv 第3行"
+                ]
+              },
+              "before": {
+                "source": "演示-原单-V1.csv 第2行",
+                "name": "A 大米",
+                "unit": "袋",
+                "sku": "RICE-A",
+                "spec": "25 kg/袋",
+                "due": "2026-12-15",
+                "quantity": 65
+              },
+              "after": {
+                "source": "演示-新版-V2.csv 第2行",
+                "name": "A 大米",
+                "unit": "袋",
+                "sku": "RICE-A",
+                "spec": "25 kg/袋",
+                "due": "2026-12-15",
+                "quantity": 65
+              },
+              "picks": [
+                {
+                  "ticket": "DEMO-P01",
+                  "quantity": 12,
+                  "source": "演示-备货记录.csv 第2行"
+                },
+                {
+                  "ticket": "DEMO-P02",
+                  "quantity": 53,
+                  "source": "演示-备货记录.csv 第3行"
+                }
+              ],
+              "changes": [],
+              "staged": 65,
+              "keep": 65,
+              "toReturn": 0,
+              "toPick": 0,
+              "blocked": false,
+              "issues": []
+            }
+          ],
+          "issues": [],
+          "blocked": false,
+          "files": {
+            "before": "演示-原单-V1.csv",
+            "after": "演示-新版-V2.csv",
+            "prep": "演示-备货记录.csv"
+          },
+          "versions": {
+            "before": [
+              "V1"
+            ],
+            "after": [
+              "V2"
+            ],
+            "prep": []
+          }
+        },
+        "label": "合成示例 · 两版无变化",
+        "inputs": {
+          "before": {
+            "sample": "unchanged"
+          },
+          "after": {
+            "sample": "unchanged"
+          },
+          "prep": {
+            "sample": "unchanged"
+          }
+        },
+        "active": true,
+        "progress": [
+          2
+        ],
+        "reviewNotes": {},
+        "lineIndex": 0,
+        "viewed": 2,
+        "zone": "dock"
+      },
+      "settingsDraft": null
+    }
+  }
+}

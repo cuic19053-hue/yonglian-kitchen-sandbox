@@ -96,6 +96,7 @@ test("stable ids preserve leading zeroes and match reordered files without mergi
     prior: [{}, { 行号: 2 }, { 行号: "3" }],
     next: [{ 行号: 4, 数量: 6 }, { 行号: "2", 数量: 2 }, {}],
     picks: [
+      { 行号: "01", 已拣数量: 0 },
       { 行号: 2, 已拣数量: 4 },
       { 行号: "3", 已拣数量: 1 },
     ],
@@ -247,11 +248,10 @@ test("distinct tickets add exactly and duplicate ticket ids are scoped to an ord
   assert.ok(Number.isNaN(dup.staged));
 });
 
-test("an empty prep body or an explicit zero confirms zero; an absent or unkeyed prep sheet blocks all lines", () => {
-  for (const picks of [[], [{ 已拣数量: 0 }]]) {
-    const [line] = valid(files({ picks }));
-    assert.deepEqual(quantities(line), [0, 0, 0, 5]);
-  }
+test("missing prep rows require review even for unchanged goods; only an explicit zero confirms zero", () => {
+  const [line] = valid(files({ picks:[{ 已拣数量: 0 }] }));
+  assert.deepEqual(quantities(line), [0, 0, 0, 5]);
+  lineError(files({picks:[]}), /缺少备货凭证/);
   for (const prep of [
     null,
     { name: "p", rows: [] },
@@ -343,6 +343,7 @@ test("duplicate order lines retain both source locations and leave unaffected li
     const input = files({
       prior: [{}, { 行号: "02" }],
       next: [{}, { 行号: "02" }],
+      picks: [{}, { 行号: "02", 已拣数量: 0 }],
       [side]: [{}, { 品名: "其他" }, { 行号: "02" }],
     });
     const line = lineError(input, /行号重复.*第2行.*第3行/);

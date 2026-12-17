@@ -2,6 +2,9 @@ import { icon } from "./icons.js";
 import { boxes, cash, escape, fmt, minute, percent } from "./line-dashboard.js";
 import { zones } from "./line-business.js";
 import { maxDemand, stamp, cutoff } from "./line-engine.js";
+import { compareRevision, revisionRows } from "./line-revision.js";
+import { revisionView } from "./line-revision-view.js";
+import { downloadRows } from "./rice-csv.js";
 import {
   operationsSummary,
   evaluateOrder,
@@ -98,6 +101,8 @@ export function createOperations({
     calculationTimer,
     stress,
     lot,
+    revisionForm,
+    revisionReport,
     orderForm,
     planKey,
     orderKey;
@@ -161,6 +166,9 @@ export function createOperations({
         hire: 120,
         buffer: 0,
       };
+      const first = summary.result.lines[0];
+      revisionForm = { index:0, quantity:Math.min(first.quantity+40, first.quantity+maxDemand-plan.demand),
+        workers:orderForm.workers, tables:2, openMinute:orderForm.openMinute, vehicles:orderForm.vehicles, hire:120 };
       quote = null;
       tasks = makeTasks(ctx, summary);
       issued = false;
@@ -200,8 +208,48 @@ export function createOperations({
     $("resources").innerHTML =
       `<span>打包 ${result.team.people}/${cfg.staff} 人</span><span>待补采 ${result.shortages} 项 ${icon("chevron-right")}</span>`;
   }
+  function orderModes() {
+    return '<div class="rv-modes">' + action("新增订单","order",tab==="order") + action("已有订单改单","revision",tab==="revision") +
+      '<a class="ops-rice-link" href="./rice.html?case=school-change">学校大米改单 · 仓库处置 ↗</a></div>';
+  }
+  function revision() {
+    const p = revisionForm;
+    const lines = summary.result.lines;
+    return orderModes() +
+      '<p class="ops-note">班前模拟 · 请选择午餐订单，填入经办确认的总份数。仓库的袋、箱不折算为餐份。仅比较，不会下发任务。</p>' +
+      '<div class="ops-fields rv-fields">' +
+      select("index","本次修改的订单",lines.map(o=>o.customer+" · "+o.id+" · "+o.quantity+" 份"),p.index) +
+      number("quantity","改后餐量 / 份",p.quantity,1,maxDemand-ctx.plan.demand+lines[p.index].quantity) +
+      number("workers","每台打包人数",p.workers,1,4) + number("tables","打包台数",p.tables,1,2) +
+      select("openMinute","第二台开台",openings,p.openMinute) +
+      number("vehicles","车辆 / 辆",p.vehicles,ctx.cfg.vehicles,8) +
+      number("hire","增车单价 / 元",p.hire,0,10000,0.01) +
+      '</div><div id="ops-revision"></div>';
+  }
+  function refreshRevision(changeTarget = false) {
+    const panel = $("revision");
+    if (!panel) return;
+    revisionReport = null;
+    const selected = summary.result.lines[Number(field("index").value)];
+    if (changeTarget) {
+      field("quantity").max = maxDemand - ctx.plan.demand + selected.quantity;
+      field("quantity").value = selected.quantity;
+    }
+    field("openMinute").disabled = field("tables").valueAsNumber === 1;
+    const controls = [...body.querySelectorAll(".rv-fields input,.rv-fields select")];
+    if (controls.some(el=>!el.validity.valid)) {
+      panel.innerHTML = note("请检查标记的条件，整餐合计须在 1 至 5,000 份之间。");
+      return;
+    }
+    const params = Object.fromEntries(controls.map(el=>[el.name,Number(el.value)]));
+    try {
+      revisionReport = compareRevision(ctx, {...params,id:selected.id});
+      revisionForm = params;
+      panel.innerHTML = revisionView(revisionReport);
+    } catch (error) { panel.innerHTML = note(escape(error.message)); }
+  }
   function order() {
-    const warehouseCase = '<a class="ops-rice-link" href="./rice.html?case=school-change">学校大米改单 · 仓库处置 ↗</a>';
+    const warehouseCase = orderModes();
     const room = maxDemand - ctx.plan.demand;
     if (!room)
       return warehouseCase + note("本轮订单已达到 " + fmt(maxDemand) + " 份的推演上限。");
@@ -394,7 +442,7 @@ export function createOperations({
         ${q.full ? action("采用模拟订单并生成任务", "adopt", true) : ""}
       </div>` +
       table(
-        ["客户", "餐量", "预计最晚供餐", "对原客户影响"],
+        ["客户", "餐量", "预计最晚供餐", "迟供份数", "对原客户影响"],
         detail.lines.map((o, i) => {
           const prev = summary.result.lines[i];
           const last = (line) =>
@@ -404,6 +452,8 @@ export function createOperations({
             escape(o.customer),
             fmt(o.quantity),
             o.held ? "拦截中" : minute(last(o)),
+            o.held ? "待复核" : (last(o)>ctx.cfg.deadline ?
+              flag(fmt(o.shipments.reduce((n,s)=>n+(s.serve>ctx.cfg.deadline?s.quantity:0),0))+" 份 · 最迟 "+(last(o)-ctx.cfg.deadline)+" 分钟") : "准时"),
             !prev
               ? "新增"
               : o.held
@@ -741,7 +791,7 @@ export function createOperations({
       );
   }
 
-  const pages = { order, prep, alerts, trace, tasks: taskView, value };
+  const pages = { order, revision, prep, alerts, trace, tasks: taskView, value };
   $("tabs").innerHTML = tabs
     .map(
       ([id, label, symbol]) =>
@@ -749,14 +799,16 @@ export function createOperations({
     )
     .join("");
   function render(page = tab, feedback = "") {
+    clearTimeout(calculationTimer);
     const scroll = tab === page ? body.scrollTop : 0;
     tab = page;
     $("context").textContent =
       ctx.label + " · " + fmt(ctx.plan.demand) + " 份午餐 · 本轮模拟";
     for (const b of $("tabs").children)
-      b.setAttribute("aria-pressed", b.dataset.tab === tab);
+      b.setAttribute("aria-pressed", b.dataset.tab === (tab==="revision" ? "order" : tab));
     body.innerHTML = pages[tab]();
     if (tab === "order") calculate();
+    if (tab === "revision") refreshRevision();
     if (tab === "value") economics();
     body.scrollTop = scroll;
     message(feedback);
@@ -783,6 +835,7 @@ export function createOperations({
     // A fault refers to a live task object. JSON only retains the task index.
     return structuredClone({
       orderKey, planKey, issued, params, temps, recalls,
+      orderForm, revisionForm, riskSettings,
       tasks: tasks.map(({ owner, status, previous }) => ({ owner, status, previous })),
       issues: issues.map(({ task, ...issue }) => ({ ...issue, taskIndex: tasks.indexOf(task) })),
     });
@@ -798,6 +851,9 @@ export function createOperations({
       recalls = saved.recalls ?? [];
       const samePlan = saved.planKey === planKey && saved.tasks?.length === tasks.length;
       if (samePlan) {
+        if (saved.orderForm) orderForm = saved.orderForm;
+        if (saved.revisionForm && summary.result.lines[saved.revisionForm.index]) revisionForm = saved.revisionForm;
+        if (saved.riskSettings) Object.assign(riskSettings,saved.riskSettings);
         issued = saved.issued;
         tasks.forEach((task, i) => {
           const { owner, status, previous } = saved.tasks[i];
@@ -938,6 +994,8 @@ export function createOperations({
     changed(task.title + " · " + task.status);
   }
   function execute(key, index) {
+    if (key === "exportRevision" && revisionReport && tab === "revision")
+      return downloadRows(revisionRows(revisionReport), "模拟改单与供餐影响.csv");
     if (Object.hasOwn(pages, key)) return render(key);
     const bizPages = { recipe: 3, shift: 2, cost: 1, receipts: 5 };
     if (Object.hasOwn(bizPages, key)) {
@@ -965,12 +1023,14 @@ export function createOperations({
       if (choice.opening !== null)
         field("openMinute").value = choice.opening / 60;
       calculate();
+      changed("采用备选试算条件");
       $("stress")?.scrollIntoView({ block: "nearest" });
       return;
     }
     if (key === "maximum" && quote) {
       field("quantity").value = quote.max;
-      return calculate();
+      calculate();
+      return changed("按供餐上限试算");
     }
     if (key === "adopt" && quote?.full) {
       const q = quote;
@@ -1025,6 +1085,7 @@ export function createOperations({
     true,
   );
   body.addEventListener("input", (e) => {
+    if (tab === "revision") return refreshRevision(e.target.name === "index");
     if (e.target.closest("#ops-stress")) return refreshRisk();
     if (e.target.dataset.owner !== undefined)
       tasks[e.target.dataset.owner].owner = e.target.value;
@@ -1037,6 +1098,12 @@ export function createOperations({
     if (tab === "value") economics();
   });
   body.addEventListener("change", (e) => {
+    if (tab === "revision") {
+      // The input event already updated the result. Replacing the export
+      // button again on blur can detach it between pointerdown and click.
+      if (revisionReport) changed("模拟改单测算 · " + revisionReport.id + " · " + revisionReport.quantity + " 份");
+      return;
+    }
     if (e.target.dataset.owner !== undefined) changed("调整任务经办人");
     if (tab === "value" && [...body.querySelectorAll("input")].every(el => el.validity.valid))
       changed("更新本餐经营测算");
@@ -1045,6 +1112,7 @@ export function createOperations({
       render("trace");
     }
     if (tab === "order" && !quote) calculate();
+    if (tab === "order" && quote && e.target.validity.valid) changed("更新接单测算条件");
   });
   dialog.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -1078,6 +1146,7 @@ export function createOperations({
     changed("登记车辆故障 · " + original.vehicle);
   }
   return {
+    openRevision: () => open("revision"),
     sync,
     invalidate,
     reset,

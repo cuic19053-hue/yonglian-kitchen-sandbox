@@ -135,9 +135,11 @@ async function completeChange(page) {
   await expectMetrics(page, 20, 65);
   assert.equal(await confirm.innerText(), "确认退库 20 袋");
   await confirm.click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await expectMetrics(page, 0, 65);
   assert.equal(await confirm.innerText(), "确认补拣 65 袋");
   await confirm.click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await expectMetrics(page, 65, 0);
   assert.ok(await confirm.isHidden());
   assert.equal(await page.locator("#file-tag").innerText(), "已复核");
@@ -205,6 +207,7 @@ test("three uploaded files retain physical order and pick rows through return, p
   await steps.nth(1).click();
   assert.match(await page.locator("#file-detail").innerText(), /已拣 20 袋/);
   await page.locator("#file-confirm").click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await expectMetrics(page, 65, 0);
   assert.match(await page.locator("#file-detail").innerText(), /测试圆粒米.*65 袋/);
 });
@@ -215,7 +218,11 @@ test("an unchanged revision and a deadline-only revision leave staged rice in pl
   await upload(page, "变更前订单", "原单.xlsx", beforeRows);
   await upload(page, "备货记录", "备货.csv", prepRows);
   for (const [due, expected] of [["2026-12-15", "无变化"], ["2026-12-17", "交期变更"]]) {
-    await upload(page, "变更后订单", "新版.csv", [orderHeader, orderRow(oldRice, "V3", due)]);
+    // Independent exercises: a changed deadline cannot overwrite the same version.
+    if (expected === "交期变更") {
+      await upload(page, "变更前订单", "原单V3.csv", [orderHeader, orderRow(oldRice, "V3")]);
+    }
+    await upload(page, "变更后订单", "新版.csv", [orderHeader, orderRow(oldRice, expected === "无变化" ? "V3" : "V4", due)]);
     const row = await exportRow(page);
     assert.equal(row.核对结果, expected);
     assert.deepEqual([row.已拣, row.本次改单待退, row.本次改单待补拣], ["20", "0", "0"]);
@@ -229,6 +236,7 @@ test("an unchanged revision and a deadline-only revision leave staged rice in pl
       assert.match(await page.locator("#file-detail").innerText(), /2026-12-15.*2026-12-17/);
       assert.equal(await page.locator("#file-confirm").innerText(), "确认新交期");
       await page.locator("#file-confirm").click();
+      await page.locator("#save-guard").waitFor({ state: "hidden" });
       assert.equal(await page.locator("#file-tag").innerText(), "交期已复核");
       await expectMetrics(page, 20, 0);
     }
@@ -281,6 +289,7 @@ test("mobile warehouse handover follows live confirmations across rows and retai
   assert.deepEqual([review.交接状态, review.已确认补拣, review.待退回], ["需复核", "", ""]);
   assert.match(review.备货来源, /第6行.*第7行/);
   await page.locator("#file-confirm").tap();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await page.locator("#steps button").first().tap();
   assert.equal(await page.locator("#file-role").innerText(), "行 10 · 历史节点");
   const [partial] = await exportLive();
@@ -288,13 +297,16 @@ test("mobile warehouse handover follows live confirmations across rows and retai
   await page.locator("#file-next").tap();
   assert.equal(await page.locator("#file-confirm").innerText(), "确认新交期");
   await page.locator("#file-confirm").tap();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await page.locator("#file-next").tap();
   assert.equal(await page.locator("#file-confirm").innerText(), "确认退库 3 袋");
   await page.locator("#file-confirm").tap();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   assert.deepEqual(await counts.allTextContents(), ["1", "3", "1"]);
   await page.locator("#file-next").tap();
   assert.equal(await page.locator("#file-confirm").innerText(), "确认补拣 12 箱");
   await page.locator("#file-confirm").tap();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   assert.deepEqual(await counts.allTextContents(), ["0", "4", "1"]);
   assert.ok(await page.locator("#file-next").isHidden());
   await page.locator("#open-import").tap();
@@ -323,6 +335,7 @@ for (const [width, height] of [[1280, 720], [1024, 768]]) {
       box.right <= width && box.bottom <= height && box.clickable, JSON.stringify(box));
     // Locator.click() could auto-scroll an offscreen button and mask the regression.
     await page.mouse.click(box.x, box.y);
+    await page.locator("#save-guard").waitFor({ state: "hidden" });
     assert.equal(await confirm.innerText(), "确认补拣 65 袋");
     assert.equal(await page.evaluate(() => window.scrollY), 0);
   });
@@ -343,13 +356,16 @@ test("database restores the three originals, a replacement draft and the earlier
   await upload(page, "备货记录", "拣.csv", prepRows);
   await page.locator(".ri-apply").click();
   await page.locator("#file-confirm").click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await saved();
   await page.locator("#open-import").click();
   await upload(page, "备货记录", "下一单.csv", [prepHeader, [orderId, "010", "P-99", ...oldRice, 1]]);
   await saved();
   const beforeReload = writes.length;
   await page.reload();
-  await page.locator(".ri-status").filter({ hasText: "核对通过" }).waitFor();
+  await page.locator(".ri-status").filter({ hasText: "同一版本" }).waitFor();
+  assert.ok(await page.locator(".ri-apply").isDisabled());
+  assert.ok(await page.locator(".ri-handover").isDisabled());
   assert.equal(writes.length, beforeReload);
   assert.equal((await exportRow(page)).已拣, "1");
   const [download] = await Promise.all([
@@ -367,10 +383,19 @@ test("database restores the three originals, a replacement draft and the earlier
   await select.selectOption(await select.locator("option").filter({ hasText: "载入交接单" }).first().getAttribute("value"));
   const beforeHistory = writes.length;
   await page.getByRole("button", { name: "打开版本" }).click();
-  await page.locator(".ri-close").waitFor({ state: "hidden" });
-  assert.equal(await page.locator("#file-confirm").innerText(), "确认退库 20 袋");
+  await page.locator("#rice-history").waitFor();
+  assert.match(await page.locator("#past-rows").innerText(), /待退 20 袋/);
+  const [pastFile] = await Promise.all([page.waitForEvent("download"),
+    page.locator("#past-rows button").filter({hasText:"后.xlsx"}).click()]);
+  assert.deepEqual(await buffer(await pastFile.createReadStream()), original);
   assert.equal(writes.length, beforeHistory);
+  await page.locator("#back-live").click();
+  await saved();
+  assert.equal(await page.locator("#file-confirm").innerText(), "确认补拣 65 袋");
+  assert.equal(writes.at(-1).label,"关闭三表明细");
+  assert.equal(writes.at(-1).state.handover.progress[0],3);
   await page.locator("#file-confirm").click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await saved();
   assert.match(writes.at(-1).label, /仓库交接/);
 });
@@ -413,8 +438,10 @@ test("projector handover processes an uploaded school order and retains complete
   const confirm = page.locator("#file-confirm");
   assert.equal(await confirm.innerText(),"确认退库 8 袋");
   await confirm.click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   assert.equal(await confirm.innerText(),"确认补拣 18 袋");
   await confirm.click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   await page.click("#open-shift");
   assert.match(await page.locator("#shift-summary").innerText(),/已完成 1 行/);
   await page.keyboard.press("Escape");
@@ -450,6 +477,7 @@ test("school work ticket recalculates source rows, 5D route and saved handover a
   assert.ok(!raw.关联备货单及原行.includes("DEMO-P02"));
   await page.getByRole("button", {name:"关闭核对面板"}).click();
   await confirm.click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   assert.equal(await confirm.innerText(), "确认补拣 65 袋");
   assert.ok(await count.isHidden());
   const settled = () => page.waitForFunction(() => document.querySelector("[data-workspace-status]").textContent === "已保存到数据库", null, { timeout: 60_000 });
@@ -458,6 +486,7 @@ test("school work ticket recalculates source rows, 5D route and saved handover a
   await page.locator('dialog[aria-label="读取工作记录"]').waitFor({ state: "hidden" });
   assert.equal(await confirm.innerText(), "确认补拣 65 袋");
   await confirm.click();
+  await page.locator("#save-guard").waitFor({ state: "hidden" });
   const [row] = await exportTable(page, "#file-export", "仓库交接清单.csv");
   assert.deepEqual([row.已确认退回, row.已确认补拣, row.待补拣], ["8","65","0"]);
   await page.getByRole("button", { name: "重演 65 袋改单" }).click();
