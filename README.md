@@ -2,6 +2,18 @@
 
 [永联黑客松 · 19 项目录](https://github.com/cuic19053-hue/yonglian-ai-hackathon#projects) · [启动与演示](启动说明.md)
 
+## 演示视频
+
+**[▶ 观看演示 · 01:11](https://raw.githubusercontent.com/cuic19053-hue/yonglian-kitchen-sandbox/main/media/demo.mp4)**　复工晚一分钟，哪单会迟？
+
+[![点击观看 17 央厨交期预演 的演示视频](media/cover.jpg)](https://raw.githubusercontent.com/cuic19053-hue/yonglian-kitchen-sandbox/main/media/demo.mp4)
+
+00:00 倒推复工　·　00:24 安排备货　·　00:47 试调到货
+
+1080p · 中文合成旁白与字幕 · 合成业务样例　[视频文件](https://github.com/cuic19053-hue/yonglian-kitchen-sandbox/blob/main/media/demo.mp4) · [SRT 字幕](media/demo.zh-CN.srt)
+
+## 动手试算
+
 **17 · 第二批货晚到，加人有用吗**　打开项目后按 Alt + T。先比较一人和两人，再把第二批从第 8 分钟推迟到第 10 分钟。
 
 合成样例核对　两人原可全部准时。推迟第二批后最快第 14 分钟补完末单，至少一单迟交。试算可导出并在本机复算，不改写业务单据。
